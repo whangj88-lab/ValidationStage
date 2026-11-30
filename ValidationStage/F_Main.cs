@@ -30,7 +30,7 @@ namespace ValidationStage
         private bool _hexapodConnected;
         private bool _visionConnected;
 
-        // 비전(CSH) 프로그램: [비전 보정] = R_S@1 전송 -> A_R 의 오프셋만큼 현재 위치에서 상대 이동
+        // 비전(CSH) 프로그램: [비전 보정] = R_C@1 전송 -> A_R 의 오프셋만큼 현재 위치에서 상대 이동
         private readonly VisionClient _vision = new VisionClient();
 
         // 비전 오프셋 -> 보정 이동량 부호 (X, Y, Z, TX, TY, TZ 순). 이동량 = 오프셋 × 부호.
@@ -497,7 +497,7 @@ namespace ValidationStage
         }
 
         /// <summary>
-        /// [비전 보정]: 비전에 R_S@1 을 보내 A_R 의 검출 오프셋을 받고, 현재 위치에서 오프셋 × <see cref="VisionCorrectionSign"/> 만큼 상대 이동한다.
+        /// [비전 보정]: 비전에 R_C@1 을 보내 A_R 의 검출 오프셋을 받고, 현재 위치에서 오프셋 × <see cref="VisionCorrectionSign"/> 만큼 상대 이동한다.
         /// X,Y,Z 는 스테이지, TX,TY,TZ 는 헥사포드 (동시에 이동). 연결 안 된 장비는 건너뛴다.
         /// </summary>
         private async void VisionCorrectButton_Click(object sender, EventArgs e)
@@ -511,7 +511,7 @@ namespace ValidationStage
             _visionCorrectButton.Enabled = false;
             try
             {
-                AppendLog(L("[Vision] R_S@1 전송 - 오프셋 요청", "[Vision] Sent R_S@1 - requesting offset"));
+                AppendLog(L("[Vision] R_C@1 전송 - 오프셋 요청", "[Vision] Sent R_C@1 - requesting offset"));
                 VisionOffset offset = await _vision.RequestOffsetAsync();
                 if (offset == null)
                 {

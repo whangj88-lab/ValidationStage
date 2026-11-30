@@ -559,7 +559,9 @@ unconnected device with a log line by design).
 
 `ValidationStage/Vision/VisionClient.cs` + the vision row in the speed panel (IP:port box, [연결]/[해제], [비전 보정]).
 Talks to the CSH vision program with the protocol of `C:\Users\PC5\Documents\CSHEmulator\CSHProtocolSample`
-(`CSHClient`/`CSHServer`; the server there is a usable emulator on port 5000): send `R_S@1\r\n`, receive
+(`CSHClient`/`CSHServer`; the server there is a usable emulator on port 5000): send `R_C@1\r\n` (continuous inspection =
+grab without waiting for a trigger; changed from `R_S@1` 2026-11-30, user: R_S needs a hardware trigger — the vision replies
+`A_S@` then the same `A_R`, see A's `F_Manage.StartContinuousTest`), receive
 `A_R@<n>@` + 44-byte header + 9 (or 17 = Pseudo OMM) `double[n]` arrays + `@\r\n`. User decisions: **sample exe only,
 not the DLL**; frame count fixed at 1; use **TX/TY/TZ** (not COMP_TX..); array order follows the vision's OIS option
 (`VisionClient.OisOption`: true = X,Y,Z, COMP_TX..TZ, TX..TZ; false = X,Y,Z, TX..TZ, COMP_TX..TZ). **The real vision

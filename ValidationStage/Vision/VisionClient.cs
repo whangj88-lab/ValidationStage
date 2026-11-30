@@ -9,9 +9,9 @@ using ValidationStage.Devices;
 namespace ValidationStage
 {
     /// <summary>
-    /// 비전(CSH) 프로그램과의 TCP 통신. R_S@1 을 보내고 A_R 응답에서 비전 검출 오프셋(X,Y,Z,TX,TY,TZ)을 꺼낸다.
+    /// 비전(CSH) 프로그램과의 TCP 통신. R_C@1 을 보내고 A_R 응답에서 비전 검출 오프셋(X,Y,Z,TX,TY,TZ)을 꺼낸다.
     /// 프로토콜은 CSHEmulator\CSHProtocolSample (CSHClient/CSHServer) 와 같다:
-    ///   요청: "R_S@&lt;frameCount&gt;\r\n"
+    ///   요청: "R_C@&lt;frameCount&gt;\r\n"
     ///   응답: "A_R@&lt;frameCount&gt;@" + Binary + "@\r\n"
     ///         Binary = 44 byte Header (Int64 Time, Int32 FrameCount, Double FPS/LED Left/LED Right/Test Time)
     ///                + double[frameCount] 배열 9개 (Pseudo OMM 이면 17개), Little Endian
@@ -84,7 +84,7 @@ namespace ValidationStage
         }
 
         /// <summary>
-        /// R_S@1 을 보내고 A_R 을 받아 오프셋을 돌려준다. 실패하면 null (통신 오류/시간 초과면 연결도 끊는다 - 응답 순서가 어긋나지 않게).
+        /// R_C@1 을 보내고 A_R 을 받아 오프셋을 돌려준다. 실패하면 null (통신 오류/시간 초과면 연결도 끊는다 - 응답 순서가 어긋나지 않게).
         /// </summary>
         public Task<VisionOffset> RequestOffsetAsync()
         {
@@ -104,7 +104,7 @@ namespace ValidationStage
                         _stream.Read(buffer, 0, buffer.Length);
                     }
 
-                    byte[] request = Encoding.ASCII.GetBytes("R_S@1\r\n");
+                    byte[] request = Encoding.ASCII.GetBytes("R_C@1\r\n");
                     _stream.Write(request, 0, request.Length);
 
                     var received = new List<byte>();
