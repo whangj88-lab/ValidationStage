@@ -37,6 +37,10 @@ namespace ValidationStage
         // -1 = 검출된 어긋남을 되돌리는 방향으로 가정 - 장비에서 축별로 확인 후 맞게 바꿀 것.
         private static readonly double[] VisionCorrectionSign = { -1, -1, -1, -1, -1, -1 };
 
+        // 비전 프로그램이 축 값 대신 보내는 오류값 (CSH 비전 F_Main 의 A_R 작성부와 같은 값)
+        private const double VisionMarkNotFoundValue = 99999.0;   // 마크 검출 실패 (축 값 0)
+        private const double VisionMissingFrameValue = 88888.0;   // 트리거 미수신 프레임
+
         private readonly Dictionary<Axis, Label> _posLabels = new Dictionary<Axis, Label>();
         private readonly Dictionary<Axis, Label> _statusLabels = new Dictionary<Axis, Label>();
 
@@ -517,6 +521,21 @@ namespace ValidationStage
                 AppendLog(L("[Vision] A_R 수신 - ", "[Vision] A_R received - ")
                     + $"X={offset.X:0.000}, Y={offset.Y:0.000}, Z={offset.Z:0.000} µm, "
                     + $"TX={offset.TX:0.000}, TY={offset.TY:0.000}, TZ={offset.TZ:0.000} arcmin");
+
+                // 비전 오류값: 99999 = 마크 검출 실패, 88888 = 트리거 미수신 (프레임 누락). 하나라도 있으면 이동하지 않는다.
+                double[] received = { offset.X, offset.Y, offset.Z, offset.TX, offset.TY, offset.TZ };
+                if (received.Any(v => v == VisionMarkNotFoundValue))
+                {
+                    AppendLog(L("[Vision] 마크 검출 실패 (99999) - 보정 이동하지 않습니다", "[Vision] Mark not found (99999) - correction move skipped"));
+                    MessageBox.Show(this, "비전 마크 검출에 실패했습니다 (99999).\r\n보정 이동을 하지 않습니다.", "비전 보정", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                if (received.Any(v => v == VisionMissingFrameValue))
+                {
+                    AppendLog(L("[Vision] 트리거 미수신 (88888) - 보정 이동하지 않습니다", "[Vision] Trigger not received (88888) - correction move skipped"));
+                    MessageBox.Show(this, "비전 트리거가 들어오지 않았습니다 (88888).\r\n보정 이동을 하지 않습니다.", "비전 보정", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
 
                 double[] move =
                 {

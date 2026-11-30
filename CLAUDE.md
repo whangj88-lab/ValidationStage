@@ -567,7 +567,9 @@ program uses `false`** (set by the user 2026-10-12 after TX/TY/TZ came out wrong
 the emulator's frame 0 is all zeros, so it can't show this). [비전 보정] logs the offset and immediately moves
 **relative** (stage X,Y,Z + hexapod TX,TY,TZ in parallel, via the device `MoveAsync(..., false)`); units µm/arcmin.
 Move = offset × `F_Main.VisionCorrectionSign` (default −1 for all axes; sign checked by the user on hardware).
-Timeout (10 s)/comm errors disconnect (to keep request/reply in step). Host saved to `VisionHost.txt`. Works with the
+Error values (2026-11-30, from `16.CSH030EX_4Line\Code\Source\F_Main.cs`'s A_R writer, sent unscaled): **99999** = mark
+not found (axis value 0), **88888** = trigger not received (missing frame) — if any of X..TZ equals one, [비전 보정] logs +
+MessageBox and doesn't move. Timeout (10 s)/comm errors disconnect (to keep request/reply in step). Host saved to `VisionHost.txt`. Works with the
 real vision program (user, 2026-10-12).
 
 ### UI manuals (`Doc/`, 2026-10-12)
