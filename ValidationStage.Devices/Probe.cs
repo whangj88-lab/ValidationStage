@@ -259,7 +259,8 @@ namespace ValidationStage.Devices
         #region 읽기
 
         /// <summary>
-        /// 모든 모듈의 현재값을 한 번 읽는다 (영점 + 기울기 보정 적용, µm, <see cref="ProbeChannel.CorrectedReading"/>). 스캔 등 다른 작업 중이면 기다리지 않고 Busy 를 돌려준다.
+        /// 모든 모듈의 현재값을 한 번 읽는다 (영점 + 기울기 보정 적용, µm, <see cref="ProbeChannel.CorrectedReading"/>).
+        /// 7개 프로브 값으로 환산한 각도는 <see cref="ProbeReadResult.Angles"/> (arcmin). 스캔 등 다른 작업 중이면 기다리지 않고 Busy 를 돌려준다.
         /// 한 모듈이라도 통신 오류면 Status = CommError (각 채널의 IsError/ErrorMessage 로 어느 모듈인지 확인).
         /// CommError 를 받으면 반복 호출을 멈추고 케이블 확인 후 다시 호출한다 (클래스 설명 참고).
         /// </summary>
@@ -281,8 +282,8 @@ namespace ValidationStage.Devices
                 {
                     channels.Add(ReadChannel(modules[i], i));
                 }
-                ApplyTiltCorrection(channels);
-                return new ProbeReadResult(channels.Any(ch => ch.IsError) ? ProbeReadStatus.CommError : ProbeReadStatus.Ok, channels);
+                ProbeAngles angles = ApplyTiltCorrection(channels);
+                return new ProbeReadResult(channels.Any(ch => ch.IsError) ? ProbeReadStatus.CommError : ProbeReadStatus.Ok, channels, angles);
             }
             finally
             {
@@ -497,8 +498,8 @@ namespace ValidationStage.Devices
             }
         }
 
-        // 라벨 X, Y, TZ1, TZ2, TX, TY1, TY2 모듈이 하나씩 모두 정상으로 읽혔을 때만 보정값을 채운다 (아니면 모두 null).
-        private void ApplyTiltCorrection(List<ProbeChannel> channels)
+        // 라벨 X, Y, TZ1, TZ2, TX, TY1, TY2 모듈이 하나씩 모두 정상으로 읽혔을 때만 보정값을 채우고 각도를 돌려준다 (아니면 모두 null).
+        private ProbeAngles ApplyTiltCorrection(List<ProbeChannel> channels)
         {
             string[] labels = ProbeTiltCorrection.Labels;
             var targets = new ProbeChannel[labels.Length];
@@ -509,7 +510,7 @@ namespace ValidationStage.Devices
                     .ToList();
                 if (matches.Count != 1 || matches[0].IsError)
                 {
-                    return;
+                    return null;
                 }
                 targets[i] = matches[0];
             }
@@ -518,6 +519,7 @@ namespace ValidationStage.Devices
             {
                 targets[i].CorrectedReading = corrected[i];
             }
+            return ProbeAngles.FromCorrected(corrected);
         }
 
         private string LabelOf(string moduleId)
@@ -623,6 +625,48 @@ namespace ValidationStage.Devices
         public string ErrorMessage;
     }
 
+    /// <summary>
+    /// 7개 프로브의 보정값(<see cref="ProbeChannel.CorrectedReading"/>)으로 환산한 각도 (arcmin).
+    /// 부호는 계산에 이미 반영되어 있으므로 <see cref="ProbeChannel.CorrectedReading"/> 과 달리 따로 뒤집지 않는다.
+    /// </summary>
+    public class ProbeAngles
+    {
+        /// <summary>X축 회전 (프로브 TX, TY1, TY2)</summary>
+        public double TX { get; private set; }
+        /// <summary>Y축 회전 (프로브 TY1, TY2)</summary>
+        public double TY { get; private set; }
+        /// <summary>Z축 회전 (프로브 TZ1, TZ2)</summary>
+        public double TZ { get; private set; }
+        /// <summary>45° 프리즘 좌표계의 TZ = (-TY + TZ) / √2</summary>
+        public double P45 { get; private set; }
+        /// <summary>45° 프리즘 좌표계의 TX = (TY + TZ) / √2</summary>
+        public double PTX { get; private set; }
+
+        private ProbeAngles()
+        {
+        }
+
+        // 18.CSH030EX_4Line_Calibration (F_Vision.cs, ConvertTXTYTZofCSHtoPrism) 과 같은 식.
+        // 식이 참고 프로젝트의 프로브 부호 기준이라 ProbeTiltCorrection.Signs 를 곱해서 계산한다.
+        // corrected: 보정값 (µm, ProbeTiltCorrection.Labels 순서)
+        internal static ProbeAngles FromCorrected(double[] corrected)
+        {
+            double[] p = corrected.Select((value, i) => ProbeTiltCorrection.Signs[i] * value).ToArray();
+            const double radToMin = 180 * 60 / Math.PI;
+            double tx = Math.Atan((p[4] - (p[5] + p[6]) / 2) / 83000) * radToMin;
+            double ty = Math.Atan((p[5] - p[6]) / 120000) * radToMin;
+            double tz = Math.Atan((p[3] - p[2]) / 45000) * radToMin;
+            return new ProbeAngles
+            {
+                TX = tx,
+                TY = ty,
+                TZ = tz,
+                P45 = (-ty + tz) / Math.Sqrt(2),
+                PTX = (ty + tz) / Math.Sqrt(2)
+            };
+        }
+    }
+
     /// <summary>프로브 읽기 결과 상태.</summary>
     public enum ProbeReadStatus
     {
@@ -643,9 +687,12 @@ namespace ValidationStage.Devices
         public ProbeReadStatus Status { get; }
         /// <summary>모듈별 값. NotConnected / Busy 면 빈 목록.</summary>
         public List<ProbeChannel> Channels { get; }
+        /// <summary>프로브로 환산한 각도 (arcmin). <see cref="ProbeChannel.CorrectedReading"/> 과 같은 조건(7개 모두 정상)일 때만 값이 있고 그 외는 null.</summary>
+        public ProbeAngles Angles { get; }
 
-        internal ProbeReadResult(ProbeReadStatus status, List<ProbeChannel> channels = null)
+        internal ProbeReadResult(ProbeReadStatus status, List<ProbeChannel> channels = null, ProbeAngles angles = null)
         {
+            Angles = angles;
             Status = status;
             Channels = channels ?? new List<ProbeChannel>();
         }

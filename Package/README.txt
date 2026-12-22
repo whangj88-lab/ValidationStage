@@ -71,6 +71,8 @@ List<LogEntry> logs = system.GetLogs();             // 꺼낸 로그는 지워�
 await system.Probe.ConnectAsync();
 await system.Probe.ScanAsync();                      // 모듈 검색 (약 12초)
 ProbeReadResult result = system.Probe.ReadAll();     // 값 단위 µm
+if (result.Angles != null)                           // 프로브로 환산한 각도 (arcmin): TX, TY, TZ, P45, PTX
+    Console.WriteLine($"TX={result.Angles.TX:0.000}, P45={result.Angles.P45:0.000}");
 
 system.DisconnectAll();
 
@@ -125,6 +127,9 @@ system.DisconnectAll();
   라벨이 X, Y, TZ1, TZ2, TX, TY1, TY2 인 모듈 7개가 모두 있어야 하며, 하나라도 없거나 중복/오류면 모두 null 입니다.
   보정 전 값과 모듈 하나만 읽는 기능은 제공하지 않습니다.
   측정값의 부호는 뒤집지 않습니다 (모두 +). 반대 방향이 필요하면 부호를 반전 시켜 사용하시면 됩니다.
+- 프로브로 환산한 각도는 ReadAll 결과의 Angles (TX, TY, TZ, P45, PTX, 단위 arcmin) 입니다.
+  P45 = (-TY + TZ) / √2, PTX = (TY + TZ) / √2 (45° 프리즘 좌표계의 TZ, TX).
+  CorrectedReading 과 같은 조건(모듈 7개 모두 정상)이 아니면 null 입니다. 부호는 계산에 이미 반영되어 있습니다.
 
 
 6. 예제 프로그램

@@ -939,6 +939,7 @@ namespace ValidationStage
             _probeReadButton.Text = "읽기 시작";
             // 끊긴 뒤 마지막 값이 그대로 남아 살아있는 값처럼 보이지 않게 비운다.
             _probeGrid.Rows.Clear();
+            ShowProbeAngles(null);
             _probeConnLabel.Text = "연결 안됨";
             _probeConnLabel.ForeColor = Color.Red;
             UpdateProbeButtons();
@@ -985,6 +986,8 @@ namespace ValidationStage
             _probeReadButton.Text = "읽기 시작";
             _probeConnLabel.Text = "연결됨 - " + reason;
             _probeConnLabel.ForeColor = Color.DarkOrange;
+
+            ShowProbeAngles(null);
 
             // 값이 더 이상 갱신되지 않음을 행마다 표시한다. 통신 오류가 난 행은 원인이 보이도록 오류 표시를 남긴다.
             foreach (DataGridViewRow row in _probeGrid.Rows)
@@ -1195,6 +1198,8 @@ namespace ValidationStage
                 }
             }
 
+            ShowProbeAngles(result.Angles);
+
             // 통신 오류면 반복 읽기를 멈춘다 (DLL 은 읽기 상태를 기억하지 않으므로 반복을 멈추는 것은 호출하는 쪽의 몫).
             if (result.Status == ProbeReadStatus.CommError)
             {
@@ -1205,6 +1210,16 @@ namespace ValidationStage
                 }
                 AppendLog(L("[Probe] 읽기를 중지했습니다. 케이블 연결을 확인한 뒤 [읽기 시작]을 누르세요.", "[Probe] Reading stopped. Check the cable, then press [읽기 시작] (Start reading)."));
             }
+        }
+
+        /// <summary>프로브 환산 각도(arcmin)를 표시한다. null (읽기 중지, 7개 프로브 중 누락/오류)이면 "-".</summary>
+        private void ShowProbeAngles(ProbeAngles angles)
+        {
+            _angleTxValue.Text = angles?.TX.ToString("0.000") ?? "-";
+            _angleTyValue.Text = angles?.TY.ToString("0.000") ?? "-";
+            _angleTzValue.Text = angles?.TZ.ToString("0.000") ?? "-";
+            _angleP45Value.Text = angles?.P45.ToString("0.000") ?? "-";
+            _anglePtxValue.Text = angles?.PTX.ToString("0.000") ?? "-";
         }
 
         /// <summary>

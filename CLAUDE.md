@@ -448,6 +448,11 @@ in software rather than wired 1:1 to COM ports. `Probe` therefore:
   `ProbeTiltCorrection.Apply` now multiplies by `Signs` internally and un-multiplies the output, so API values stay all + and
   coefficient files stay interchangeable with A. Verified on A's 2026-11-20 csv files (C:\CSHTest\Result\Glass\261120): equals A's
   compensated csv within 0.00015 µm (A's csv is before `ldComp`).
+- **Probe angles (2026-12-22, user request, vendor included):** `ProbeReadResult.Angles` (`ProbeAngles`: TX, TY, TZ, P45, PTX in arcmin; null under
+  the same condition as `CorrectedReading`). Same formulas as A (`F_Vision.cs` + `ConvertTXTYTZofCSHtoPrism` with `bProbe`), computed from
+  `Signs` x corrected values, so callers must not flip them. P45 = (-TY+TZ)/√2 (prism TZ), PTX = (TY+TZ)/√2 (prism TX); prism TY (= TX) not
+  included. Sample: "프로브 환산 각도" group, right side of the probe group; "-" when null, stopped or disconnected. Sign vs the hexapod's displayed
+  TX/TY/TZ not checked on hardware. Not in the manual (docx) yet.
 - **Automatic tilt measurement (2026-11-23, user request; API stays public but is deliberately not
   described in `Package/README.txt`, the manual or the API xml - user decision, don't re-add; its code uses `//` instead of `///` and
   `[EditorBrowsable(Never)]`, incl. the internal `ProbeTiltCorrection`):** `ValidationSystem.MeasureProbeTiltAsync`
