@@ -101,6 +101,8 @@ fine in this project's x64 process — no bitness conflict with `PI_GCS2_DLL_x64
 | `Probe` (+ `ProbeChannel`, `ProbeReadResult`) | `Probe/SolartronProbe.cs` | Orbit3; `Connected` → `IsConnected`; `Zero`/`ZeroAll` now return bool |
 | `Common.cs` | `Motion/AxisStatus.cs` | `Axis` (dropped unused `ALL`), `AxisStatus`, `SpeedLevel`, `DeviceError`, `LogEntry`, `Messages`/`Language`, internal `LogBuffer`/`DeviceErrors`/`DeviceException` |
 | `View3D/Hexapod3DForm` (+ internal `HexapodGeometry`, `HexapodScene`, `StlReader`) + `PIHexapodData/` | exe's `F_Hexapod3D` + `View3D/` (moved 2026-10-07) | Public 3D view window; H-811.I2 model data embedded as resources |
+| `Vision` (+ `VisionResult`) | sample's `Vision/VisionClient.cs` (moved 2026-12-23, deleted from the sample) | CSH vision TCP client: `MeasureAsync(n)` = `R_C@n` → all n frames (X..TZ + PrismTX/TY/TZ) |
+| `ValidationSystem.Measure.cs` + `MeasureMath` | new 2026-12-23 | Pivot 찾기 / Scan (see "Pivot finding / Scan" below) |
 | `PI_GCS2.cs` | `Motion/PI_GCS2.cs` (git mv) | PI P/Invoke, now `internal`. File is **CP949-encoded** — edit with ASCII only (sed), never add Korean text |
 
 Every device: public methods catch everything → `false`/`null`, record `LastError` and a log line (`DeviceErrors.Fail`).
@@ -560,16 +562,48 @@ are therefore no longer disabled while disconnected (only [연결]/[해제] foll
 connect/disconnect/scan-IP, the speed combo and home-direction combos (settings), vision correction (it skips an
 unconnected device with a log line by design).
 
-### Vision correction (sample exe only, added 2026-10-12)
+### Pivot finding / Scan (DLL, added 2026-12-23, user request; not yet run on hardware)
 
-`ValidationStage/Vision/VisionClient.cs` + the vision row in the speed panel (IP:port box, [연결]/[해제], [비전 보정]).
+Ported from A's `F_Vision.cs` (FindCSHorg, FindPivot, FindFidorg, FindPrismCSPivot(axis, 0), ScanAxis/ScanTXTYTZ, Prism45Test,
+SaveMeasuredData, SavePivots) into `ValidationSystem.Measure.cs`; formulas in `MeasureMath` (verified against A's MathNet
+`PseudoCircle`, FindPivot's rotation solve and `CalcPrismTYCorrection` on 2000 random inputs: equal to 1e-7 µm). API:
+`FindPivotAsync(PivotTarget TX/TY/TZ/P45/PTX/All)`, `ScanAsync(ScanAxis X..TZ/P45/PTX, probeReset)`, polling `IsMeasureRunning`,
+`CurrentMeasureProgress`, `LastMeasureResult` (Success/Aborted/Message/Files), `GetSavedPivot`, `GetSavedFidOrg`, `ConnectVisionAsync`.
+Sample: row `_measurePanel` under the speed row ([Pivot 찾기] + combo, Scan axis combo, [Probe Reset], [Scan], saved-pivot label),
+reuses the system-init banner/UI lock. User decisions (don't re-litigate):
+- Vision is a separate program (project 16) over TCP; **R_C@100 = A's Repeat 100** (checked in 16's `StartContinuousTest`: n consecutive
+  grabs, one row per frame); pivot/CSHorg/FidOrg use **R_C@4** (A's 4-frame average); probe read once per position, before the grab.
+  The A_R "COMP" arrays are the prism values (CompensateP45 already applied by the vision). Parser falls back to the header frame count.
+- Stroke/step fixed to A's defaults (X 1550, Y 1700, Z 1400 µm / 50; TX 150, TY 170, TZ 180 arcmin / 10; P45/PTX 180 / 10), repeat 100,
+  unwind (+23 µm then back) + backlash pre-moves + return to CSHorg/pivot 0 all internal; only Probe Reset selectable. No obfuscation.
+- CSV (`ResultDirectory` = `C:\ValidationStage\Result\Scan`, `SD_<name>_<yyMMdd_HHmmss>.csv`): A's columns **without the mark
+  coordinates** (`#,X,Y,Z,TX,TY,TZ,pX..pTZ,eX..eTZ`, prism variant), pX..pTZ from B's corrected probes × A's signs (X +, rest −).
+  TX scan also writes `TY_Prsm` (user said "PY_Prsm", taken as TY_Prsm). No ProbeRawData/GlassCompensation csvs. A's
+  `mbRunScanTest` step in SaveMeasuredData (subtracts the mean vision−probe error and adds random noise) was **not** ported.
+- Vision TX/TY/TZ zero: B can't write the vision's zero, so it remembers the CSHorg values and subtracts them (prism: the linear part).
+- Fid Org is computed, applied to pZ (A's ProbeZcompensationForTXTY) and saved (`MeasureCondition.txt`: CSHorgStage/Tilt/Probe, FidOrg).
+- Prerequisite: system init + all four devices. Scan = A's RunScanTest: always FindCSHorg(true) (probe zero) first; Probe Reset → FidOrg
+  (+ that axis's pivot) → CSHorg again. P45/PTX follow Prism45Test: FindCSHorg(probeReset), prism pivot re-found **only with Probe Reset**;
+  without a saved pivot, rotation-axis scans are refused unless Probe Reset is checked (Probe Reset itself needs TX, TY pivots for FidOrg).
+- `CalcPrismTYCorrection(angle, probeTX, probeTX)` ported as-is (correct for pure P45/PTX rotations). FindPivot's TZ branch is ported as-is
+  too (A uses angle [3]−[1] for all three pairs). An unconverged pivot is **not saved** (fail) — A just keeps going.
+- Pivot µm (A format `PivotXYZ.txt`, NaN for not-yet-found), prism pivots in `PrismPivot.txt` (`P45=`/`PTX=`). TILTEDCS pose via internal
+  `Hexapod.SetTiltedPose` (KEN ZERO/KSD/KLN/KEN like SetPivot; U = −45° for the prism CS = A's MotorSetHCS(45·60)); after each change it
+  checks TX/TY/TZ still read ≈ 0 (A relies on it; unverified on B's hexapod). The pose from before the run is restored at the end (A resets to 0);
+  if an abort leaves the hexapod tilted it is restored at the next run's start. `IsSystemInitialized` is kept across a run (its probe zero/pivot
+  changes are part of the sequence) once the pose is restored. A's Fid Org defect (mNumRepeatInSweep left at 100 → phi 0) can't happen here.
+- The vendor manual (docx) is updated only after hardware verification (user).
+
+### Vision correction (sample, added 2026-10-12; the TCP client moved into the DLL as `Vision` on 2026-12-23)
+
+`_system.Vision` (was `ValidationStage/Vision/VisionClient.cs`) + the vision row in the speed panel (IP:port box, [연결]/[해제], [비전 보정]).
 Talks to the CSH vision program with the protocol of `C:\Users\PC5\Documents\CSHEmulator\CSHProtocolSample`
 (`CSHClient`/`CSHServer`; the server there is a usable emulator on port 5000): send `R_C@1\r\n` (continuous inspection =
 grab without waiting for a trigger; changed from `R_S@1` 2026-11-30, user: R_S needs a hardware trigger — the vision replies
 `A_S@` then the same `A_R`, see A's `F_Manage.StartContinuousTest`), receive
-`A_R@<n>@` + 44-byte header + 9 (or 17 = Pseudo OMM) `double[n]` arrays + `@\r\n`. User decisions: **sample exe only,
-not the DLL**; frame count fixed at 1; use **TX/TY/TZ** (not COMP_TX..); array order follows the vision's OIS option
-(`VisionClient.OisOption`: true = X,Y,Z, COMP_TX..TZ, TX..TZ; false = X,Y,Z, TX..TZ, COMP_TX..TZ). **The real vision
+`A_R@<n>@` + 44-byte header + 9 (or 17 = Pseudo OMM) `double[n]` arrays + `@\r\n`. User decisions: the correction itself is **sample only** (the client moved into the DLL 2026-12-23, user-approved, for Pivot/Scan);
+correction frame count fixed at 1; use **TX/TY/TZ** (not COMP_TX..); array order follows the vision's OIS option
+(`Vision.OisOption`: true = X,Y,Z, COMP_TX..TZ, TX..TZ; false = X,Y,Z, TX..TZ, COMP_TX..TZ). **The real vision
 program uses `false`** (set by the user 2026-10-12 after TX/TY/TZ came out wrong with `true`, the emulator's default;
 the emulator's frame 0 is all zeros, so it can't show this). [비전 보정] logs the offset and immediately moves
 **relative** (stage X,Y,Z + hexapod TX,TY,TZ in parallel, via the device `MoveAsync(..., false)`); units µm/arcmin.

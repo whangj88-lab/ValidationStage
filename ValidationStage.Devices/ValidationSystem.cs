@@ -21,6 +21,7 @@ namespace ValidationStage.Devices
         {
             LoadStageSettings();
             LoadHexapodSettings();
+            LoadMeasureSettings();
         }
 
         /// <summary>Motorized Stage (X, Y, Z)</summary>
@@ -137,6 +138,7 @@ namespace ValidationStage.Devices
             {
                 Probe.Disconnect();
             }
+            DisconnectVision();
         }
 
         #endregion
@@ -162,6 +164,7 @@ namespace ValidationStage.Devices
                 .Concat(Stage.GetLogs())
                 .Concat(Hexapod.GetLogs())
                 .Concat(Probe.GetLogs())
+                .Concat(Vision.GetLogs())
                 .OrderBy(entry => entry.Time)
                 .ToList();
         }
@@ -304,6 +307,10 @@ namespace ValidationStage.Devices
                 if (_tiltRunning)
                 {
                     return Fail(T("프로브 기울기 측정 중에는 전체 시스템 초기화를 할 수 없습니다", "System init is not allowed during probe tilt measurement"));
+                }
+                if (_measureRunning)
+                {
+                    return Fail(T("Pivot 찾기/Scan 중에는 전체 시스템 초기화를 할 수 없습니다", "System init is not allowed during pivot finding/scan"));
                 }
                 _systemInitRunning = true;
             }

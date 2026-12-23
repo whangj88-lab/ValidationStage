@@ -67,7 +67,7 @@ namespace ValidationStage.Devices
         {
             lock (_sequenceLock)
             {
-                if (_tiltRunning || _systemInitRunning)
+                if (_tiltRunning || _systemInitRunning || _measureRunning)
                 {
                     Fail(T("전체 시스템 초기화 또는 프로브 기울기 측정이 이미 실행 중입니다", "System init or probe tilt measurement is already running"));
                     return null;
@@ -255,6 +255,7 @@ namespace ValidationStage.Devices
 
         private void RequestTiltStop()
         {
+            RequestMeasureStop();
             if (_tiltRunning)
             {
                 _tiltStopRequested = true;

@@ -30,16 +30,11 @@ namespace ValidationStage
         private bool _hexapodConnected;
         private bool _visionConnected;
 
-        // 비전(CSH) 프로그램: [비전 보정] = R_C@1 전송 -> A_R 의 오프셋만큼 현재 위치에서 상대 이동
-        private readonly VisionClient _vision = new VisionClient();
+        // 비전(CSH) 프로그램 (_system.Vision): [비전 보정] = R_C@1 전송 -> A_R 의 오프셋만큼 현재 위치에서 상대 이동
 
         // 비전 오프셋 -> 보정 이동량 부호 (X, Y, Z, TX, TY, TZ 순). 이동량 = 오프셋 × 부호.
         // -1 = 검출된 어긋남을 되돌리는 방향으로 가정 - 장비에서 축별로 확인 후 맞게 바꿀 것.
         private static readonly double[] VisionCorrectionSign = { -1, -1, -1, -1, -1, -1 };
-
-        // 비전 프로그램이 축 값 대신 보내는 오류값 (CSH 비전 F_Main 의 A_R 작성부와 같은 값)
-        private const double VisionMarkNotFoundValue = 99999.0;   // 마크 검출 실패 (축 값 0)
-        private const double VisionMissingFrameValue = 88888.0;   // 트리거 미수신 프레임
 
         private readonly Dictionary<Axis, Label> _posLabels = new Dictionary<Axis, Label>();
         private readonly Dictionary<Axis, Label> _statusLabels = new Dictionary<Axis, Label>();
@@ -88,7 +83,10 @@ namespace ValidationStage
 
             _stageHostBox.Text = _system.StageHost;
             _hexapodHostBox.Text = _system.HexapodHost;
-            _visionHostBox.Text = _vision.Host;
+            _visionHostBox.Text = _system.VisionHost;
+            _pivotCombo.SelectedIndex = 0;
+            _scanAxisCombo.SelectedIndex = 0;
+            UpdateMeasureInfo();
             UpdateProbeButtons();
 
             _statusTimer.Start();
@@ -239,10 +237,16 @@ namespace ValidationStage
                 e.Cancel = true;
                 return;
             }
+            if (_system.IsMeasureRunning && e.CloseReason == CloseReason.UserClosing)
+            {
+                MessageBox.Show("Pivot 찾기/Scan 중에는 종료할 수 없습니다.\n멈추려면 [전체 정지 (비상)]을 누르세요.",
+                    "Pivot 찾기 / Scan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                e.Cancel = true;
+                return;
+            }
             _statusTimer.Stop();
             _probeTimer.Stop();
-            _vision.Disconnect();
-            _system.DisconnectAll();
+            _system.DisconnectAll();   // 비전 포함
         }
 
         private async void StageConnectButton_Click(object sender, EventArgs e)
@@ -476,7 +480,8 @@ namespace ValidationStage
             _visionConnLabel.Text = "연결 중...";
             _visionConnLabel.ForeColor = Color.DarkOrange;
 
-            bool connected = await _vision.ConnectAsync(_visionHostBox.Text);
+            // 성공하면 DLL 이 주소를 VisionHost.txt 에 저장한다. 실패 원인은 DLL 로그로 표시된다.
+            bool connected = await _system.ConnectVisionAsync(_visionHostBox.Text);
 
             _visionConnectButton.Enabled = true;
             _visionHostBox.Enabled = true;
@@ -484,15 +489,12 @@ namespace ValidationStage
             {
                 _visionConnLabel.Text = "연결 실패";
                 _visionConnLabel.ForeColor = Color.Red;
-                AppendLog(L("[Vision] 연결 실패: ", "[Vision] Connect failed: ") + _vision.LastError);
-                return;
             }
-            AppendLog(L($"[Vision] 연결됨 ({_vision.Host})", $"[Vision] Connected ({_vision.Host})"));
         }
 
         private void VisionDisconnectButton_Click(object sender, EventArgs e)
         {
-            _vision.Disconnect();
+            _system.DisconnectVision();
             AppendLog(L("[Vision] 연결 해제", "[Vision] Disconnected"));
         }
 
@@ -502,9 +504,8 @@ namespace ValidationStage
         /// </summary>
         private async void VisionCorrectButton_Click(object sender, EventArgs e)
         {
-            if (!_vision.IsConnected)
+            if (!RequireConnected(_system.Vision.IsConnected, "Vision", "비전(Vision)"))
             {
-                AppendLog(L("[Vision] 먼저 [연결]하세요", "[Vision] Connect first"));
                 return;
             }
 
@@ -512,36 +513,31 @@ namespace ValidationStage
             try
             {
                 AppendLog(L("[Vision] R_C@1 전송 - 오프셋 요청", "[Vision] Sent R_C@1 - requesting offset"));
-                VisionOffset offset = await _vision.RequestOffsetAsync();
-                if (offset == null)
+                VisionResult result = await _system.Vision.MeasureAsync(1);
+                if (result == null)
                 {
-                    AppendLog(L("[Vision] 오프셋 수신 실패: ", "[Vision] Failed to get offset: ") + _vision.LastError);
-                    return;
+                    return;   // 원인은 DLL 로그로 표시된다
                 }
+                double[] received = { result.X[0], result.Y[0], result.Z[0], result.TX[0], result.TY[0], result.TZ[0] };
                 AppendLog(L("[Vision] A_R 수신 - ", "[Vision] A_R received - ")
-                    + $"X={offset.X:0.000}, Y={offset.Y:0.000}, Z={offset.Z:0.000} µm, "
-                    + $"TX={offset.TX:0.000}, TY={offset.TY:0.000}, TZ={offset.TZ:0.000} arcmin");
+                    + $"X={received[0]:0.000}, Y={received[1]:0.000}, Z={received[2]:0.000} µm, "
+                    + $"TX={received[3]:0.000}, TY={received[4]:0.000}, TZ={received[5]:0.000} arcmin");
 
                 // 비전 오류값: 99999 = 마크 검출 실패, 88888 = 트리거 미수신 (프레임 누락). 하나라도 있으면 이동하지 않는다.
-                double[] received = { offset.X, offset.Y, offset.Z, offset.TX, offset.TY, offset.TZ };
-                if (received.Any(v => v == VisionMarkNotFoundValue))
+                if (received.Any(v => v == Vision.MarkNotFoundValue))
                 {
                     AppendLog(L("[Vision] 마크 검출 실패 (99999) - 보정 이동하지 않습니다", "[Vision] Mark not found (99999) - correction move skipped"));
                     MessageBox.Show(this, "비전 마크 검출에 실패했습니다 (99999).\r\n보정 이동을 하지 않습니다.", "비전 보정", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-                if (received.Any(v => v == VisionMissingFrameValue))
+                if (received.Any(v => v == Vision.MissingFrameValue))
                 {
                     AppendLog(L("[Vision] 트리거 미수신 (88888) - 보정 이동하지 않습니다", "[Vision] Trigger not received (88888) - correction move skipped"));
                     MessageBox.Show(this, "비전 트리거가 들어오지 않았습니다 (88888).\r\n보정 이동을 하지 않습니다.", "비전 보정", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 
-                double[] move =
-                {
-                    offset.X * VisionCorrectionSign[0], offset.Y * VisionCorrectionSign[1], offset.Z * VisionCorrectionSign[2],
-                    offset.TX * VisionCorrectionSign[3], offset.TY * VisionCorrectionSign[4], offset.TZ * VisionCorrectionSign[5],
-                };
+                double[] move = received.Select((v, i) => v * VisionCorrectionSign[i]).ToArray();
                 AppendLog(L("[Vision] 보정 이동 (상대) - ", "[Vision] Correction move (relative) - ")
                     + $"X={move[0]:0.000}, Y={move[1]:0.000}, Z={move[2]:0.000} µm, "
                     + $"TX={move[3]:0.000}, TY={move[4]:0.000}, TZ={move[5]:0.000} arcmin");
@@ -790,7 +786,7 @@ namespace ValidationStage
         // 결과 배너는 클릭하면 닫는다 (실행 중에는 닫지 않음).
         private void SystemInitBanner_Click(object sender, EventArgs e)
         {
-            if (!_system.IsSystemInitRunning)
+            if (!_system.IsSystemInitRunning && !_system.IsMeasureRunning)
             {
                 _systemInitBanner.Visible = false;
             }
@@ -830,6 +826,163 @@ namespace ValidationStage
             }
             _systemInitLocked.Clear();
             UpdateProbeButtons();   // 그 사이 프로브 연결 상태가 바뀌었을 수 있다
+        }
+
+        #endregion
+
+        #region Pivot 찾기 / Scan
+
+        // 콤보 순서 = PivotTarget / ScanAxis 값 순서
+        private static readonly PivotTarget[] PivotTargets = { PivotTarget.TX, PivotTarget.TY, PivotTarget.TZ, PivotTarget.P45, PivotTarget.PTX, PivotTarget.All };
+        private static readonly ScanAxis[] ScanAxes = { ScanAxis.X, ScanAxis.Y, ScanAxis.Z, ScanAxis.TX, ScanAxis.TY, ScanAxis.TZ, ScanAxis.P45, ScanAxis.PTX };
+
+        private string _measureName = "";
+
+        /// <summary>
+        /// [Pivot 찾기]: 콤보에서 고른 피벗을 비전으로 찾아 저장한다 (DLL: <see cref="ValidationSystem.FindPivotAsync"/>).
+        /// 전체 시스템 초기화와 비전 연결이 되어 있어야 한다. 실행 중에는 [전체 정지 (비상)]만 누를 수 있다.
+        /// </summary>
+        private async void PivotFindButton_Click(object sender, EventArgs e)
+        {
+            PivotTarget target = PivotTargets[_pivotCombo.SelectedIndex];
+            if (!RequireMeasureReady())
+            {
+                return;
+            }
+            DialogResult answer = MessageBox.Show(
+                $"{_pivotCombo.Text} 피벗을 찾습니다.\n\n" +
+                "CSH 원점(비전 X, Y, Z = 0)으로 스테이지를 맞춘 뒤 헥사포드를 약 ±3° 돌리며 비전으로 회전 중심을 찾습니다.\n" +
+                "TX/TY/TZ 피벗을 찾으면 그 위치에서 프로브 영점을 잡고 Fid Org 도 다시 찾습니다.\n" +
+                "속도는 중속으로 바뀌고, 끝나면 저속으로 돌아옵니다.\n\n" +
+                "이 범위에서 프로브와 주변에 부딪힐 것이 없는지 확인하셨습니까?",
+                "Pivot 찾기", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+            if (answer != DialogResult.OK)
+            {
+                return;
+            }
+            await RunMeasureAsync($"Pivot 찾기 ({_pivotCombo.Text})", () => _system.FindPivotAsync(target));
+        }
+
+        /// <summary>
+        /// [Scan]: 콤보에서 고른 축을 스캔하고 결과를 csv 로 저장한다 (DLL: <see cref="ValidationSystem.ScanAsync"/>).
+        /// 행정/간격/반복(100 프레임)은 DLL 에 고정되어 있고, [Probe Reset] 만 고를 수 있다.
+        /// </summary>
+        private async void ScanButton_Click(object sender, EventArgs e)
+        {
+            ScanAxis axis = ScanAxes[_scanAxisCombo.SelectedIndex];
+            bool probeReset = _probeResetCheck.Checked;
+            if (!RequireMeasureReady())
+            {
+                return;
+            }
+            DialogResult answer = MessageBox.Show(
+                $"{_scanAxisCombo.Text} 축을 스캔합니다{(probeReset ? " (Probe Reset)" : "")}.\n\n" +
+                "CSH 원점을 다시 찾은 뒤 축을 끝에서 끝까지 움직이며 위치마다 비전 100 프레임과 프로브 값을 저장합니다 (수십 분 걸릴 수 있음).\n" +
+                (probeReset ? "Probe Reset: 프로브 영점을 다시 잡고 Fid Org / 피벗을 다시 찾습니다.\n" : "") +
+                $"결과: {ValidationSystem.ResultDirectory}\n" +
+                "속도는 중속으로 바뀌고, 끝나면 저속으로 돌아옵니다.\n\n" +
+                "이 범위에서 프로브와 주변에 부딪힐 것이 없는지 확인하셨습니까?",
+                "Scan", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+            if (answer != DialogResult.OK)
+            {
+                return;
+            }
+            await RunMeasureAsync($"Scan ({_scanAxisCombo.Text}{(probeReset ? ", Probe Reset" : "")})", () => _system.ScanAsync(axis, probeReset));
+        }
+
+        // 네 장비가 모두 연결되어 있고 전체 시스템 초기화가 되어 있어야 한다 (DLL 도 확인하지만, 확인 창 전에 먼저 알린다).
+        private bool RequireMeasureReady()
+        {
+            if (!RequireStageConnected() || !RequireHexapodConnected() || !RequireProbeConnected()
+                || !RequireConnected(_system.Vision.IsConnected, "Vision", "비전(Vision)"))
+            {
+                return false;
+            }
+            if (!_system.IsSystemInitialized)
+            {
+                AppendLog(L("[System] Pivot 찾기/Scan 은 전체 시스템 초기화를 한 뒤에 할 수 있습니다", "[System] Run system init before pivot finding/scan"));
+                MessageBox.Show("전체 시스템 초기화를 먼저 하세요.\n\n" +
+                    "초기화한 뒤에 연결 해제, 원점 찾기, 헥사포드 레퍼런스/좌표계 변경, 프로브 영점/스캔/새 모듈 추가를 했다면 다시 초기화해야 합니다.",
+                    "Pivot 찾기 / Scan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+            return true;
+        }
+
+        // 실행 중에는 화면을 막고 배너로 진행을 보여 준다 (StatusTimer_Tick → UpdateMeasureBanner). 끝나면 결과를 배너와 팝업으로 알린다.
+        private async Task RunMeasureAsync(string name, Func<Task<bool>> run)
+        {
+            _measureName = name;
+            ResetSpeedToLow();   // DLL 이 실행 중 중속, 끝나면 저속으로 바꾼다 - 화면의 속도 콤보는 저속으로 둔다
+            _systemInitWatch.Restart();
+            LockUiForSystemInit();
+            ShowSystemInitBanner(SystemInitBannerRunning, $"{name} 시작 중...");
+
+            await run();
+            _systemInitWatch.Stop();
+            UnlockUiAfterSystemInit();
+            UpdateMeasureInfo();
+
+            MeasureResult result = _system.LastMeasureResult;
+            string elapsed = $"소요 {_systemInitWatch.Elapsed.TotalMinutes:0.0}분, {DateTime.Now:HH:mm:ss}";
+            string files = result == null || result.Files.Count == 0 ? "" : "\n\n저장한 파일:\n" + string.Join("\n", result.Files.Distinct());
+            if (result != null && result.Success)
+            {
+                ShowSystemInitBanner(SystemInitBannerDone, $"✔ {name} 완료   ({elapsed})");
+                MessageBox.Show($"{name} 이(가) 완료되었습니다.{files}", name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            else if (result != null && result.Aborted)
+            {
+                ShowSystemInitBanner(SystemInitBannerFailed, $"■ {name} 중단됨 (정지 명령)   ({elapsed})");
+                MessageBox.Show($"정지 명령으로 {name} 을(를) 중단했습니다.\n축은 멈춘 위치에 있습니다. 주변을 확인한 뒤 [원점으로 이동]으로 되돌리세요.{files}",
+                    name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            else
+            {
+                string reason = result?.Message ?? _system.LastError?.ToString();
+                ShowSystemInitBanner(SystemInitBannerFailed, $"✖ {name} 실패   ({elapsed})");
+                MessageBox.Show($"{name} 실패:\n{reason}{files}", name, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private static string MeasureStepText(MeasureProgress progress)
+        {
+            string count = progress.Total > 0 ? $" ({progress.Current}/{progress.Total})" : "";
+            string target = progress.Target.Length > 0 ? " " + progress.Target : "";
+            switch (progress.Step)
+            {
+                case MeasureStep.Preparing: return "시작 준비";
+                case MeasureStep.FindCSHorg: return "CSH 원점 찾기" + count;
+                case MeasureStep.FindPivot: return $"{target.Trim()} 피벗 찾기" + count;
+                case MeasureStep.FindFidOrg: return "Fid Org 찾기" + target + count;
+                case MeasureStep.FindPrismPivot: return $"{target.Trim()} 프리즘 피벗 찾기" + count;
+                case MeasureStep.Scanning: return $"{target.Trim()} 스캔" + count;
+                case MeasureStep.Returning: return "원위치 복귀";
+                default: return "시작/종료 중";
+            }
+        }
+
+        /// <summary>StatusTimer_Tick 에서 호출: 실행 중이면 단계/진행/경과 시간을 배너에 표시한다.</summary>
+        private void UpdateMeasureBanner()
+        {
+            if (!_system.IsMeasureRunning)
+            {
+                return;
+            }
+            string dots = new string('.', 1 + (int)(_systemInitWatch.ElapsedMilliseconds / 500 % 3));
+            string step = MeasureStepText(_system.CurrentMeasureProgress);
+            SetRunningBanner(_systemInitStopPressed
+                ? $"■ 정지 명령 - {_measureName} 중단 중{dots}   ({step})"
+                : $"⏳ {_measureName} 실행 중{dots}   {step}   " +
+                  $"(경과 {_systemInitWatch.Elapsed.TotalMinutes:0.0}분)   ※ [전체 정지 (비상)]만 누를 수 있습니다");
+        }
+
+        // 저장된 피벗 / Fid Org 표시 (Scan 은 회전축이면 그 피벗이 있어야 한다 - Probe Reset 이면 다시 찾음)
+        private void UpdateMeasureInfo()
+        {
+            string Mark(double[] value) => value != null ? "✔" : "✖";
+            _measureInfoLabel.Text = "저장된 피벗: " + string.Join("  ", PivotTargets.Take(5).Select(t => $"{t} {Mark(_system.GetSavedPivot(t))}"))
+                + $"   /   Fid Org {Mark(_system.GetSavedFidOrg())}";
         }
 
         #endregion
@@ -890,10 +1043,11 @@ namespace ValidationStage
         private async void StopAllButton_Click(object sender, EventArgs e)
         {
             Task stop = _system.EmergencyStopAllAsync();   // 전체 시스템 초기화 중이면 DLL 이 초기화도 중단한다
-            if (_system.IsSystemInitRunning)
+            if (_system.IsSystemInitRunning || _system.IsMeasureRunning)
             {
                 _systemInitStopPressed = true;
                 UpdateSystemInitBanner();
+                UpdateMeasureBanner();
             }
             RequireAnyMotionConnected();
             await stop;
@@ -1077,9 +1231,10 @@ namespace ValidationStage
         {
             UpdateConnectionLabel(_system.Stage.IsConnected, ref _stageConnected, _stageConnLabel);
             UpdateConnectionLabel(_system.Hexapod.IsConnected, ref _hexapodConnected, _hexapodConnLabel);
-            UpdateConnectionLabel(_vision.IsConnected, ref _visionConnected, _visionConnLabel);
+            UpdateConnectionLabel(_system.Vision.IsConnected, ref _visionConnected, _visionConnLabel);
             UpdateAxisStatuses(_system.GetAxisStatuses());
             UpdateSystemInitBanner();
+            UpdateMeasureBanner();
             foreach (LogEntry entry in _system.GetLogs())
             {
                 AppendLog(entry.ToString(), entry.Time);

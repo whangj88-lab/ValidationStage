@@ -454,6 +454,13 @@ namespace ValidationStage.Devices
             }).ToArray());
         }
 
+        // 7개 라벨 모듈의 보정값 (µm, ProbeTiltCorrection.Labels 순서, ProbeChannel.CorrectedReading 과 같은 값). 하나라도 실패하면 null (LastError + 로그).
+        internal double[] ReadCorrected()
+        {
+            double[] zeroed = ReadZeroed();
+            return zeroed == null ? null : _tiltCorrection.Apply(zeroed);
+        }
+
         private TResult WithTiltModules<TResult>(Func<OrbitModule[], TResult> action) where TResult : class
         {
             // 주기 읽기가 잡고 있을 수 있으므로 기다린다.

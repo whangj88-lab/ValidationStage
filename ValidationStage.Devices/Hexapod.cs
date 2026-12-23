@@ -849,7 +849,56 @@ namespace ValidationStage.Devices
             }
         }
 
+        // 측정 시퀀스(Pivot 찾기/Scan)용: TILTEDCS 의 X, Y, Z (mm) 와 U, V, W (deg) 를 한 번에 정한다 (P45/PTX 측정의 45° 회전 포함).
+        // SetPivot 과 같은 조건 (정지, 레퍼런스, TILTEDCS 활성, TX, TY, TZ = 0) 에서만 되고, 실패하면 이전 값으로 되돌린다.
+        internal bool SetTiltedPose(double[] pose)
+        {
+            try
+            {
+                if (pose == null || pose.Length != PiAxisNames.Length || pose.Any(v => double.IsNaN(v) || double.IsInfinity(v)))
+                {
+                    throw new DeviceException(T("좌표계 값이 잘못되었습니다", "Invalid coordinate system values"));
+                }
+                lock (_motionLock)
+                {
+                    ChangeTiltedPose(pose);
+                }
+                _log.Add(string.Format(CultureInfo.InvariantCulture,
+                    T("{0} 설정: X {1:0.######}, Y {2:0.######}, Z {3:0.######} mm, U {4:0.####}, V {5:0.####}, W {6:0.####} deg",
+                      "{0} set: X {1:0.######}, Y {2:0.######}, Z {3:0.######} mm, U {4:0.####}, V {5:0.####}, W {6:0.####} deg"),
+                    TiltedCSName, pose[0], pose[1], pose[2], pose[3], pose[4], pose[5]));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _errors.Fail(ex);
+                return false;
+            }
+        }
+
+        // TILTEDCS 의 현재 X, Y, Z (mm), U, V, W (deg). TILTEDCS 가 활성이 아니거나 실패하면 null.
+        internal double[] GetTiltedPose()
+        {
+            try
+            {
+                CheckConnected();
+                CheckTiltedCSActive();
+                return CoordSystemPose(ReadTiltedCS());
+            }
+            catch (Exception ex)
+            {
+                _errors.Fail(ex);
+                return null;
+            }
+        }
+
         private void ChangePivot(double[] pivot)
+        {
+            ChangeTiltedPose(pivot, keepAngles: true);
+        }
+
+        // keepAngles = true 면 pose 의 X, Y, Z 만 쓰고 U, V, W 는 지금 값을 유지한다.
+        private void ChangeTiltedPose(double[] pose, bool keepAngles = false)
         {
             CheckConnected();
             if (ReadIsMovings().Any(moving => moving))
@@ -873,7 +922,7 @@ namespace ValidationStage.Devices
                 throw new DeviceException(T($"{TiltedCSName} 의 유형이 KSD 가 아닙니다 ({before.Type})", $"{TiltedCSName} is not a KSD coordinate system ({before.Type})"));
             }
             double[] oldPose = CoordSystemPose(before);
-            double[] newPose = pivot.Concat(oldPose.Skip(3)).ToArray();
+            double[] newPose = keepAngles ? pose.Take(3).Concat(oldPose.Skip(3)).ToArray() : pose.ToArray();
 
             Interlocked.Increment(ref _referenceVersion);
             try

@@ -126,6 +126,15 @@
             this._visionCorrectButton = new System.Windows.Forms.Button();
             this._visionConnLabel = new System.Windows.Forms.Label();
             this._systemInitBanner = new System.Windows.Forms.Label();
+            this._measurePanel = new System.Windows.Forms.FlowLayoutPanel();
+            this._pivotLabel = new System.Windows.Forms.Label();
+            this._pivotCombo = new System.Windows.Forms.ComboBox();
+            this._pivotFindButton = new System.Windows.Forms.Button();
+            this._scanLabel = new System.Windows.Forms.Label();
+            this._scanAxisCombo = new System.Windows.Forms.ComboBox();
+            this._probeResetCheck = new System.Windows.Forms.CheckBox();
+            this._scanButton = new System.Windows.Forms.Button();
+            this._measureInfoLabel = new System.Windows.Forms.Label();
             this._probeGroup = new System.Windows.Forms.GroupBox();
             this._probeGrid = new System.Windows.Forms.DataGridView();
             this._colModuleId = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -172,6 +181,7 @@
             this._stageHomeRow.SuspendLayout();
             this._stageConnRow.SuspendLayout();
             this._speedPanel.SuspendLayout();
+            this._measurePanel.SuspendLayout();
             this._probeGroup.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this._probeGrid)).BeginInit();
             this._angleGroup.SuspendLayout();
@@ -238,14 +248,14 @@
             this._hexapodAxisTable.Controls.Add(this._tzMoveButton, 6, 2);
             this._hexapodAxisTable.Controls.Add(this._tzStopButton, 7, 2);
             this._hexapodAxisTable.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._hexapodAxisTable.Location = new System.Drawing.Point(3, 59);
+            this._hexapodAxisTable.Location = new System.Drawing.Point(3, 55);
             this._hexapodAxisTable.Name = "_hexapodAxisTable";
             this._hexapodAxisTable.Padding = new System.Windows.Forms.Padding(10);
             this._hexapodAxisTable.RowCount = 3;
             this._hexapodAxisTable.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
             this._hexapodAxisTable.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
             this._hexapodAxisTable.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
-            this._hexapodAxisTable.Size = new System.Drawing.Size(678, 202);
+            this._hexapodAxisTable.Size = new System.Drawing.Size(678, 206);
             this._hexapodAxisTable.TabIndex = 1;
             // 
             // _txNameLabel
@@ -254,7 +264,7 @@
             this._txNameLabel.Font = new System.Drawing.Font("맑은 고딕", 12F, System.Drawing.FontStyle.Bold);
             this._txNameLabel.Location = new System.Drawing.Point(13, 10);
             this._txNameLabel.Name = "_txNameLabel";
-            this._txNameLabel.Size = new System.Drawing.Size(34, 60);
+            this._txNameLabel.Size = new System.Drawing.Size(34, 62);
             this._txNameLabel.TabIndex = 0;
             this._txNameLabel.Text = "TX";
             this._txNameLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -264,7 +274,7 @@
             this._txMinusButton.Dock = System.Windows.Forms.DockStyle.Fill;
             this._txMinusButton.Location = new System.Drawing.Point(53, 13);
             this._txMinusButton.Name = "_txMinusButton";
-            this._txMinusButton.Size = new System.Drawing.Size(44, 54);
+            this._txMinusButton.Size = new System.Drawing.Size(44, 56);
             this._txMinusButton.TabIndex = 1;
             this._txMinusButton.Text = "◀";
             this._txMinusButton.UseVisualStyleBackColor = true;
@@ -276,7 +286,7 @@
             this._txPosLabel.Font = new System.Drawing.Font("Consolas", 12F);
             this._txPosLabel.Location = new System.Drawing.Point(103, 10);
             this._txPosLabel.Name = "_txPosLabel";
-            this._txPosLabel.Size = new System.Drawing.Size(182, 60);
+            this._txPosLabel.Size = new System.Drawing.Size(182, 62);
             this._txPosLabel.TabIndex = 2;
             this._txPosLabel.Text = "0.000 arcmin";
             this._txPosLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -286,7 +296,7 @@
             this._txPlusButton.Dock = System.Windows.Forms.DockStyle.Fill;
             this._txPlusButton.Location = new System.Drawing.Point(291, 13);
             this._txPlusButton.Name = "_txPlusButton";
-            this._txPlusButton.Size = new System.Drawing.Size(44, 54);
+            this._txPlusButton.Size = new System.Drawing.Size(44, 56);
             this._txPlusButton.TabIndex = 3;
             this._txPlusButton.Text = "▶";
             this._txPlusButton.UseVisualStyleBackColor = true;
@@ -297,7 +307,7 @@
             this._txStatusLabel.ForeColor = System.Drawing.Color.Gray;
             this._txStatusLabel.Location = new System.Drawing.Point(341, 10);
             this._txStatusLabel.Name = "_txStatusLabel";
-            this._txStatusLabel.Size = new System.Drawing.Size(84, 60);
+            this._txStatusLabel.Size = new System.Drawing.Size(84, 62);
             this._txStatusLabel.TabIndex = 4;
             this._txStatusLabel.Text = "-";
             this._txStatusLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -306,9 +316,9 @@
             // 
             this._tyNameLabel.Dock = System.Windows.Forms.DockStyle.Fill;
             this._tyNameLabel.Font = new System.Drawing.Font("맑은 고딕", 12F, System.Drawing.FontStyle.Bold);
-            this._tyNameLabel.Location = new System.Drawing.Point(13, 70);
+            this._tyNameLabel.Location = new System.Drawing.Point(13, 72);
             this._tyNameLabel.Name = "_tyNameLabel";
-            this._tyNameLabel.Size = new System.Drawing.Size(34, 60);
+            this._tyNameLabel.Size = new System.Drawing.Size(34, 62);
             this._tyNameLabel.TabIndex = 5;
             this._tyNameLabel.Text = "TY";
             this._tyNameLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -316,9 +326,9 @@
             // _tyMinusButton
             // 
             this._tyMinusButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._tyMinusButton.Location = new System.Drawing.Point(53, 73);
+            this._tyMinusButton.Location = new System.Drawing.Point(53, 75);
             this._tyMinusButton.Name = "_tyMinusButton";
-            this._tyMinusButton.Size = new System.Drawing.Size(44, 54);
+            this._tyMinusButton.Size = new System.Drawing.Size(44, 56);
             this._tyMinusButton.TabIndex = 6;
             this._tyMinusButton.Text = "◀";
             this._tyMinusButton.UseVisualStyleBackColor = true;
@@ -328,9 +338,9 @@
             this._tyPosLabel.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
             this._tyPosLabel.Dock = System.Windows.Forms.DockStyle.Fill;
             this._tyPosLabel.Font = new System.Drawing.Font("Consolas", 12F);
-            this._tyPosLabel.Location = new System.Drawing.Point(103, 70);
+            this._tyPosLabel.Location = new System.Drawing.Point(103, 72);
             this._tyPosLabel.Name = "_tyPosLabel";
-            this._tyPosLabel.Size = new System.Drawing.Size(182, 60);
+            this._tyPosLabel.Size = new System.Drawing.Size(182, 62);
             this._tyPosLabel.TabIndex = 7;
             this._tyPosLabel.Text = "0.000 arcmin";
             this._tyPosLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -338,9 +348,9 @@
             // _tyPlusButton
             // 
             this._tyPlusButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._tyPlusButton.Location = new System.Drawing.Point(291, 73);
+            this._tyPlusButton.Location = new System.Drawing.Point(291, 75);
             this._tyPlusButton.Name = "_tyPlusButton";
-            this._tyPlusButton.Size = new System.Drawing.Size(44, 54);
+            this._tyPlusButton.Size = new System.Drawing.Size(44, 56);
             this._tyPlusButton.TabIndex = 8;
             this._tyPlusButton.Text = "▶";
             this._tyPlusButton.UseVisualStyleBackColor = true;
@@ -349,9 +359,9 @@
             // 
             this._tyStatusLabel.Dock = System.Windows.Forms.DockStyle.Fill;
             this._tyStatusLabel.ForeColor = System.Drawing.Color.Gray;
-            this._tyStatusLabel.Location = new System.Drawing.Point(341, 70);
+            this._tyStatusLabel.Location = new System.Drawing.Point(341, 72);
             this._tyStatusLabel.Name = "_tyStatusLabel";
-            this._tyStatusLabel.Size = new System.Drawing.Size(84, 60);
+            this._tyStatusLabel.Size = new System.Drawing.Size(84, 62);
             this._tyStatusLabel.TabIndex = 9;
             this._tyStatusLabel.Text = "-";
             this._tyStatusLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -360,7 +370,7 @@
             // 
             this._tzNameLabel.Dock = System.Windows.Forms.DockStyle.Fill;
             this._tzNameLabel.Font = new System.Drawing.Font("맑은 고딕", 12F, System.Drawing.FontStyle.Bold);
-            this._tzNameLabel.Location = new System.Drawing.Point(13, 130);
+            this._tzNameLabel.Location = new System.Drawing.Point(13, 134);
             this._tzNameLabel.Name = "_tzNameLabel";
             this._tzNameLabel.Size = new System.Drawing.Size(34, 62);
             this._tzNameLabel.TabIndex = 10;
@@ -370,7 +380,7 @@
             // _tzMinusButton
             // 
             this._tzMinusButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._tzMinusButton.Location = new System.Drawing.Point(53, 133);
+            this._tzMinusButton.Location = new System.Drawing.Point(53, 137);
             this._tzMinusButton.Name = "_tzMinusButton";
             this._tzMinusButton.Size = new System.Drawing.Size(44, 56);
             this._tzMinusButton.TabIndex = 11;
@@ -382,7 +392,7 @@
             this._tzPosLabel.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
             this._tzPosLabel.Dock = System.Windows.Forms.DockStyle.Fill;
             this._tzPosLabel.Font = new System.Drawing.Font("Consolas", 12F);
-            this._tzPosLabel.Location = new System.Drawing.Point(103, 130);
+            this._tzPosLabel.Location = new System.Drawing.Point(103, 134);
             this._tzPosLabel.Name = "_tzPosLabel";
             this._tzPosLabel.Size = new System.Drawing.Size(182, 62);
             this._tzPosLabel.TabIndex = 12;
@@ -392,7 +402,7 @@
             // _tzPlusButton
             // 
             this._tzPlusButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._tzPlusButton.Location = new System.Drawing.Point(291, 133);
+            this._tzPlusButton.Location = new System.Drawing.Point(291, 137);
             this._tzPlusButton.Name = "_tzPlusButton";
             this._tzPlusButton.Size = new System.Drawing.Size(44, 56);
             this._tzPlusButton.TabIndex = 13;
@@ -403,7 +413,7 @@
             // 
             this._tzStatusLabel.Dock = System.Windows.Forms.DockStyle.Fill;
             this._tzStatusLabel.ForeColor = System.Drawing.Color.Gray;
-            this._tzStatusLabel.Location = new System.Drawing.Point(341, 130);
+            this._tzStatusLabel.Location = new System.Drawing.Point(341, 134);
             this._tzStatusLabel.Name = "_tzStatusLabel";
             this._tzStatusLabel.Size = new System.Drawing.Size(84, 62);
             this._tzStatusLabel.TabIndex = 14;
@@ -415,7 +425,7 @@
             this._txTargetInput.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this._txTargetInput.DecimalPlaces = 3;
             this._txTargetInput.Font = new System.Drawing.Font("Consolas", 12F);
-            this._txTargetInput.Location = new System.Drawing.Point(431, 24);
+            this._txTargetInput.Location = new System.Drawing.Point(431, 28);
             this._txTargetInput.Maximum = new decimal(new int[] {
             1000000,
             0,
@@ -427,7 +437,7 @@
             0,
             -2147483648});
             this._txTargetInput.Name = "_txTargetInput";
-            this._txTargetInput.Size = new System.Drawing.Size(114, 31);
+            this._txTargetInput.Size = new System.Drawing.Size(114, 26);
             this._txTargetInput.TabIndex = 15;
             this._txTargetInput.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             // 
@@ -436,7 +446,7 @@
             this._txMoveButton.Dock = System.Windows.Forms.DockStyle.Fill;
             this._txMoveButton.Location = new System.Drawing.Point(551, 13);
             this._txMoveButton.Name = "_txMoveButton";
-            this._txMoveButton.Size = new System.Drawing.Size(54, 54);
+            this._txMoveButton.Size = new System.Drawing.Size(54, 56);
             this._txMoveButton.TabIndex = 16;
             this._txMoveButton.Text = "이동";
             this._txMoveButton.UseVisualStyleBackColor = true;
@@ -446,7 +456,7 @@
             this._txStopButton.Dock = System.Windows.Forms.DockStyle.Fill;
             this._txStopButton.Location = new System.Drawing.Point(611, 13);
             this._txStopButton.Name = "_txStopButton";
-            this._txStopButton.Size = new System.Drawing.Size(54, 54);
+            this._txStopButton.Size = new System.Drawing.Size(54, 56);
             this._txStopButton.TabIndex = 17;
             this._txStopButton.Text = "정지";
             this._txStopButton.UseVisualStyleBackColor = true;
@@ -456,7 +466,7 @@
             this._tyTargetInput.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this._tyTargetInput.DecimalPlaces = 3;
             this._tyTargetInput.Font = new System.Drawing.Font("Consolas", 12F);
-            this._tyTargetInput.Location = new System.Drawing.Point(431, 84);
+            this._tyTargetInput.Location = new System.Drawing.Point(431, 90);
             this._tyTargetInput.Maximum = new decimal(new int[] {
             1000000,
             0,
@@ -468,16 +478,16 @@
             0,
             -2147483648});
             this._tyTargetInput.Name = "_tyTargetInput";
-            this._tyTargetInput.Size = new System.Drawing.Size(114, 31);
+            this._tyTargetInput.Size = new System.Drawing.Size(114, 26);
             this._tyTargetInput.TabIndex = 17;
             this._tyTargetInput.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             // 
             // _tyMoveButton
             // 
             this._tyMoveButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._tyMoveButton.Location = new System.Drawing.Point(551, 73);
+            this._tyMoveButton.Location = new System.Drawing.Point(551, 75);
             this._tyMoveButton.Name = "_tyMoveButton";
-            this._tyMoveButton.Size = new System.Drawing.Size(54, 54);
+            this._tyMoveButton.Size = new System.Drawing.Size(54, 56);
             this._tyMoveButton.TabIndex = 18;
             this._tyMoveButton.Text = "이동";
             this._tyMoveButton.UseVisualStyleBackColor = true;
@@ -485,9 +495,9 @@
             // _tyStopButton
             // 
             this._tyStopButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._tyStopButton.Location = new System.Drawing.Point(611, 73);
+            this._tyStopButton.Location = new System.Drawing.Point(611, 75);
             this._tyStopButton.Name = "_tyStopButton";
-            this._tyStopButton.Size = new System.Drawing.Size(54, 54);
+            this._tyStopButton.Size = new System.Drawing.Size(54, 56);
             this._tyStopButton.TabIndex = 19;
             this._tyStopButton.Text = "정지";
             this._tyStopButton.UseVisualStyleBackColor = true;
@@ -497,7 +507,7 @@
             this._tzTargetInput.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this._tzTargetInput.DecimalPlaces = 3;
             this._tzTargetInput.Font = new System.Drawing.Font("Consolas", 12F);
-            this._tzTargetInput.Location = new System.Drawing.Point(431, 145);
+            this._tzTargetInput.Location = new System.Drawing.Point(431, 152);
             this._tzTargetInput.Maximum = new decimal(new int[] {
             1000000,
             0,
@@ -509,14 +519,14 @@
             0,
             -2147483648});
             this._tzTargetInput.Name = "_tzTargetInput";
-            this._tzTargetInput.Size = new System.Drawing.Size(114, 31);
+            this._tzTargetInput.Size = new System.Drawing.Size(114, 26);
             this._tzTargetInput.TabIndex = 19;
             this._tzTargetInput.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             // 
             // _tzMoveButton
             // 
             this._tzMoveButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._tzMoveButton.Location = new System.Drawing.Point(551, 133);
+            this._tzMoveButton.Location = new System.Drawing.Point(551, 137);
             this._tzMoveButton.Name = "_tzMoveButton";
             this._tzMoveButton.Size = new System.Drawing.Size(54, 56);
             this._tzMoveButton.TabIndex = 20;
@@ -526,7 +536,7 @@
             // _tzStopButton
             // 
             this._tzStopButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._tzStopButton.Location = new System.Drawing.Point(611, 133);
+            this._tzStopButton.Location = new System.Drawing.Point(611, 137);
             this._tzStopButton.Name = "_tzStopButton";
             this._tzStopButton.Size = new System.Drawing.Size(54, 56);
             this._tzStopButton.TabIndex = 21;
@@ -576,7 +586,7 @@
             this._hexapodConnRow.Controls.Add(this._hexapodSoftLimitButton);
             this._hexapodConnRow.Controls.Add(this._hexapodConnLabel);
             this._hexapodConnRow.Dock = System.Windows.Forms.DockStyle.Top;
-            this._hexapodConnRow.Location = new System.Drawing.Point(3, 23);
+            this._hexapodConnRow.Location = new System.Drawing.Point(3, 19);
             this._hexapodConnRow.Name = "_hexapodConnRow";
             this._hexapodConnRow.Padding = new System.Windows.Forms.Padding(6);
             this._hexapodConnRow.Size = new System.Drawing.Size(678, 36);
@@ -588,21 +598,21 @@
             this._hexapodHostLabel.Location = new System.Drawing.Point(9, 6);
             this._hexapodHostLabel.Name = "_hexapodHostLabel";
             this._hexapodHostLabel.Padding = new System.Windows.Forms.Padding(0, 6, 4, 0);
-            this._hexapodHostLabel.Size = new System.Drawing.Size(29, 26);
+            this._hexapodHostLabel.Size = new System.Drawing.Size(24, 21);
             this._hexapodHostLabel.TabIndex = 0;
             this._hexapodHostLabel.Text = "IP:";
             // 
             // _hexapodHostBox
             // 
-            this._hexapodHostBox.Location = new System.Drawing.Point(44, 9);
+            this._hexapodHostBox.Location = new System.Drawing.Point(39, 9);
             this._hexapodHostBox.Name = "_hexapodHostBox";
-            this._hexapodHostBox.Size = new System.Drawing.Size(120, 27);
+            this._hexapodHostBox.Size = new System.Drawing.Size(120, 23);
             this._hexapodHostBox.TabIndex = 0;
             this._hexapodHostBox.Text = "127.0.0.1";
             // 
             // _hexapodScanButton
             // 
-            this._hexapodScanButton.Location = new System.Drawing.Point(170, 9);
+            this._hexapodScanButton.Location = new System.Drawing.Point(165, 9);
             this._hexapodScanButton.Name = "_hexapodScanButton";
             this._hexapodScanButton.Size = new System.Drawing.Size(60, 23);
             this._hexapodScanButton.TabIndex = 1;
@@ -612,7 +622,7 @@
             // 
             // _hexapodConnectButton
             // 
-            this._hexapodConnectButton.Location = new System.Drawing.Point(236, 9);
+            this._hexapodConnectButton.Location = new System.Drawing.Point(231, 9);
             this._hexapodConnectButton.Name = "_hexapodConnectButton";
             this._hexapodConnectButton.Size = new System.Drawing.Size(60, 23);
             this._hexapodConnectButton.TabIndex = 2;
@@ -622,7 +632,7 @@
             // 
             // _hexapodDisconnectButton
             // 
-            this._hexapodDisconnectButton.Location = new System.Drawing.Point(302, 9);
+            this._hexapodDisconnectButton.Location = new System.Drawing.Point(297, 9);
             this._hexapodDisconnectButton.Name = "_hexapodDisconnectButton";
             this._hexapodDisconnectButton.Size = new System.Drawing.Size(60, 23);
             this._hexapodDisconnectButton.TabIndex = 3;
@@ -632,7 +642,7 @@
             // 
             // _hexapodCoordSystemButton
             // 
-            this._hexapodCoordSystemButton.Location = new System.Drawing.Point(368, 9);
+            this._hexapodCoordSystemButton.Location = new System.Drawing.Point(363, 9);
             this._hexapodCoordSystemButton.Name = "_hexapodCoordSystemButton";
             this._hexapodCoordSystemButton.Size = new System.Drawing.Size(70, 23);
             this._hexapodCoordSystemButton.TabIndex = 4;
@@ -642,7 +652,7 @@
             // 
             // _hexapod3DButton
             // 
-            this._hexapod3DButton.Location = new System.Drawing.Point(444, 9);
+            this._hexapod3DButton.Location = new System.Drawing.Point(439, 9);
             this._hexapod3DButton.Name = "_hexapod3DButton";
             this._hexapod3DButton.Size = new System.Drawing.Size(70, 23);
             this._hexapod3DButton.TabIndex = 5;
@@ -652,7 +662,7 @@
             // 
             // _hexapodSoftLimitButton
             // 
-            this._hexapodSoftLimitButton.Location = new System.Drawing.Point(520, 9);
+            this._hexapodSoftLimitButton.Location = new System.Drawing.Point(515, 9);
             this._hexapodSoftLimitButton.Name = "_hexapodSoftLimitButton";
             this._hexapodSoftLimitButton.Size = new System.Drawing.Size(80, 23);
             this._hexapodSoftLimitButton.TabIndex = 6;
@@ -664,10 +674,10 @@
             // 
             this._hexapodConnLabel.AutoSize = true;
             this._hexapodConnLabel.ForeColor = System.Drawing.Color.Red;
-            this._hexapodConnLabel.Location = new System.Drawing.Point(9, 39);
+            this._hexapodConnLabel.Location = new System.Drawing.Point(601, 6);
             this._hexapodConnLabel.Name = "_hexapodConnLabel";
             this._hexapodConnLabel.Padding = new System.Windows.Forms.Padding(8, 6, 0, 0);
-            this._hexapodConnLabel.Size = new System.Drawing.Size(82, 26);
+            this._hexapodConnLabel.Size = new System.Drawing.Size(67, 21);
             this._hexapodConnLabel.TabIndex = 7;
             this._hexapodConnLabel.Text = "연결 안됨";
             // 
@@ -724,14 +734,14 @@
             this._stageAxisTable.Controls.Add(this._yHomeButton, 8, 1);
             this._stageAxisTable.Controls.Add(this._zHomeButton, 8, 2);
             this._stageAxisTable.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._stageAxisTable.Location = new System.Drawing.Point(3, 59);
+            this._stageAxisTable.Location = new System.Drawing.Point(3, 55);
             this._stageAxisTable.Name = "_stageAxisTable";
             this._stageAxisTable.Padding = new System.Windows.Forms.Padding(10);
             this._stageAxisTable.RowCount = 3;
             this._stageAxisTable.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
             this._stageAxisTable.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
             this._stageAxisTable.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
-            this._stageAxisTable.Size = new System.Drawing.Size(694, 202);
+            this._stageAxisTable.Size = new System.Drawing.Size(694, 206);
             this._stageAxisTable.TabIndex = 1;
             // 
             // _xNameLabel
@@ -740,7 +750,7 @@
             this._xNameLabel.Font = new System.Drawing.Font("맑은 고딕", 12F, System.Drawing.FontStyle.Bold);
             this._xNameLabel.Location = new System.Drawing.Point(13, 10);
             this._xNameLabel.Name = "_xNameLabel";
-            this._xNameLabel.Size = new System.Drawing.Size(34, 60);
+            this._xNameLabel.Size = new System.Drawing.Size(34, 62);
             this._xNameLabel.TabIndex = 0;
             this._xNameLabel.Text = "X";
             this._xNameLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -750,7 +760,7 @@
             this._xMinusButton.Dock = System.Windows.Forms.DockStyle.Fill;
             this._xMinusButton.Location = new System.Drawing.Point(53, 13);
             this._xMinusButton.Name = "_xMinusButton";
-            this._xMinusButton.Size = new System.Drawing.Size(44, 54);
+            this._xMinusButton.Size = new System.Drawing.Size(44, 56);
             this._xMinusButton.TabIndex = 1;
             this._xMinusButton.Text = "◀";
             this._xMinusButton.UseVisualStyleBackColor = true;
@@ -762,7 +772,7 @@
             this._xPosLabel.Font = new System.Drawing.Font("Consolas", 12F);
             this._xPosLabel.Location = new System.Drawing.Point(103, 10);
             this._xPosLabel.Name = "_xPosLabel";
-            this._xPosLabel.Size = new System.Drawing.Size(138, 60);
+            this._xPosLabel.Size = new System.Drawing.Size(138, 62);
             this._xPosLabel.TabIndex = 2;
             this._xPosLabel.Text = "0.000 µm";
             this._xPosLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -772,7 +782,7 @@
             this._xPlusButton.Dock = System.Windows.Forms.DockStyle.Fill;
             this._xPlusButton.Location = new System.Drawing.Point(247, 13);
             this._xPlusButton.Name = "_xPlusButton";
-            this._xPlusButton.Size = new System.Drawing.Size(44, 54);
+            this._xPlusButton.Size = new System.Drawing.Size(44, 56);
             this._xPlusButton.TabIndex = 3;
             this._xPlusButton.Text = "▶";
             this._xPlusButton.UseVisualStyleBackColor = true;
@@ -783,7 +793,7 @@
             this._xStatusLabel.ForeColor = System.Drawing.Color.Gray;
             this._xStatusLabel.Location = new System.Drawing.Point(297, 10);
             this._xStatusLabel.Name = "_xStatusLabel";
-            this._xStatusLabel.Size = new System.Drawing.Size(84, 60);
+            this._xStatusLabel.Size = new System.Drawing.Size(84, 62);
             this._xStatusLabel.TabIndex = 4;
             this._xStatusLabel.Text = "-";
             this._xStatusLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -792,9 +802,9 @@
             // 
             this._yNameLabel.Dock = System.Windows.Forms.DockStyle.Fill;
             this._yNameLabel.Font = new System.Drawing.Font("맑은 고딕", 12F, System.Drawing.FontStyle.Bold);
-            this._yNameLabel.Location = new System.Drawing.Point(13, 70);
+            this._yNameLabel.Location = new System.Drawing.Point(13, 72);
             this._yNameLabel.Name = "_yNameLabel";
-            this._yNameLabel.Size = new System.Drawing.Size(34, 60);
+            this._yNameLabel.Size = new System.Drawing.Size(34, 62);
             this._yNameLabel.TabIndex = 5;
             this._yNameLabel.Text = "Y";
             this._yNameLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -802,9 +812,9 @@
             // _yMinusButton
             // 
             this._yMinusButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._yMinusButton.Location = new System.Drawing.Point(53, 73);
+            this._yMinusButton.Location = new System.Drawing.Point(53, 75);
             this._yMinusButton.Name = "_yMinusButton";
-            this._yMinusButton.Size = new System.Drawing.Size(44, 54);
+            this._yMinusButton.Size = new System.Drawing.Size(44, 56);
             this._yMinusButton.TabIndex = 6;
             this._yMinusButton.Text = "◀";
             this._yMinusButton.UseVisualStyleBackColor = true;
@@ -814,9 +824,9 @@
             this._yPosLabel.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
             this._yPosLabel.Dock = System.Windows.Forms.DockStyle.Fill;
             this._yPosLabel.Font = new System.Drawing.Font("Consolas", 12F);
-            this._yPosLabel.Location = new System.Drawing.Point(103, 70);
+            this._yPosLabel.Location = new System.Drawing.Point(103, 72);
             this._yPosLabel.Name = "_yPosLabel";
-            this._yPosLabel.Size = new System.Drawing.Size(138, 60);
+            this._yPosLabel.Size = new System.Drawing.Size(138, 62);
             this._yPosLabel.TabIndex = 7;
             this._yPosLabel.Text = "0.000 µm";
             this._yPosLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -824,9 +834,9 @@
             // _yPlusButton
             // 
             this._yPlusButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._yPlusButton.Location = new System.Drawing.Point(247, 73);
+            this._yPlusButton.Location = new System.Drawing.Point(247, 75);
             this._yPlusButton.Name = "_yPlusButton";
-            this._yPlusButton.Size = new System.Drawing.Size(44, 54);
+            this._yPlusButton.Size = new System.Drawing.Size(44, 56);
             this._yPlusButton.TabIndex = 8;
             this._yPlusButton.Text = "▶";
             this._yPlusButton.UseVisualStyleBackColor = true;
@@ -835,9 +845,9 @@
             // 
             this._yStatusLabel.Dock = System.Windows.Forms.DockStyle.Fill;
             this._yStatusLabel.ForeColor = System.Drawing.Color.Gray;
-            this._yStatusLabel.Location = new System.Drawing.Point(297, 70);
+            this._yStatusLabel.Location = new System.Drawing.Point(297, 72);
             this._yStatusLabel.Name = "_yStatusLabel";
-            this._yStatusLabel.Size = new System.Drawing.Size(84, 60);
+            this._yStatusLabel.Size = new System.Drawing.Size(84, 62);
             this._yStatusLabel.TabIndex = 9;
             this._yStatusLabel.Text = "-";
             this._yStatusLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -846,7 +856,7 @@
             // 
             this._zNameLabel.Dock = System.Windows.Forms.DockStyle.Fill;
             this._zNameLabel.Font = new System.Drawing.Font("맑은 고딕", 12F, System.Drawing.FontStyle.Bold);
-            this._zNameLabel.Location = new System.Drawing.Point(13, 130);
+            this._zNameLabel.Location = new System.Drawing.Point(13, 134);
             this._zNameLabel.Name = "_zNameLabel";
             this._zNameLabel.Size = new System.Drawing.Size(34, 62);
             this._zNameLabel.TabIndex = 10;
@@ -856,7 +866,7 @@
             // _zMinusButton
             // 
             this._zMinusButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._zMinusButton.Location = new System.Drawing.Point(53, 133);
+            this._zMinusButton.Location = new System.Drawing.Point(53, 137);
             this._zMinusButton.Name = "_zMinusButton";
             this._zMinusButton.Size = new System.Drawing.Size(44, 56);
             this._zMinusButton.TabIndex = 11;
@@ -868,7 +878,7 @@
             this._zPosLabel.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
             this._zPosLabel.Dock = System.Windows.Forms.DockStyle.Fill;
             this._zPosLabel.Font = new System.Drawing.Font("Consolas", 12F);
-            this._zPosLabel.Location = new System.Drawing.Point(103, 130);
+            this._zPosLabel.Location = new System.Drawing.Point(103, 134);
             this._zPosLabel.Name = "_zPosLabel";
             this._zPosLabel.Size = new System.Drawing.Size(138, 62);
             this._zPosLabel.TabIndex = 12;
@@ -878,7 +888,7 @@
             // _zPlusButton
             // 
             this._zPlusButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._zPlusButton.Location = new System.Drawing.Point(247, 133);
+            this._zPlusButton.Location = new System.Drawing.Point(247, 137);
             this._zPlusButton.Name = "_zPlusButton";
             this._zPlusButton.Size = new System.Drawing.Size(44, 56);
             this._zPlusButton.TabIndex = 13;
@@ -889,7 +899,7 @@
             // 
             this._zStatusLabel.Dock = System.Windows.Forms.DockStyle.Fill;
             this._zStatusLabel.ForeColor = System.Drawing.Color.Gray;
-            this._zStatusLabel.Location = new System.Drawing.Point(297, 130);
+            this._zStatusLabel.Location = new System.Drawing.Point(297, 134);
             this._zStatusLabel.Name = "_zStatusLabel";
             this._zStatusLabel.Size = new System.Drawing.Size(84, 62);
             this._zStatusLabel.TabIndex = 14;
@@ -901,7 +911,7 @@
             this._xTargetInput.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this._xTargetInput.DecimalPlaces = 3;
             this._xTargetInput.Font = new System.Drawing.Font("Consolas", 12F);
-            this._xTargetInput.Location = new System.Drawing.Point(387, 24);
+            this._xTargetInput.Location = new System.Drawing.Point(387, 28);
             this._xTargetInput.Maximum = new decimal(new int[] {
             1000000,
             0,
@@ -913,7 +923,7 @@
             0,
             -2147483648});
             this._xTargetInput.Name = "_xTargetInput";
-            this._xTargetInput.Size = new System.Drawing.Size(114, 31);
+            this._xTargetInput.Size = new System.Drawing.Size(114, 26);
             this._xTargetInput.TabIndex = 15;
             this._xTargetInput.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             // 
@@ -922,7 +932,7 @@
             this._xMoveButton.Dock = System.Windows.Forms.DockStyle.Fill;
             this._xMoveButton.Location = new System.Drawing.Point(507, 13);
             this._xMoveButton.Name = "_xMoveButton";
-            this._xMoveButton.Size = new System.Drawing.Size(54, 54);
+            this._xMoveButton.Size = new System.Drawing.Size(54, 56);
             this._xMoveButton.TabIndex = 16;
             this._xMoveButton.Text = "이동";
             this._xMoveButton.UseVisualStyleBackColor = true;
@@ -932,7 +942,7 @@
             this._xStopButton.Dock = System.Windows.Forms.DockStyle.Fill;
             this._xStopButton.Location = new System.Drawing.Point(567, 13);
             this._xStopButton.Name = "_xStopButton";
-            this._xStopButton.Size = new System.Drawing.Size(54, 54);
+            this._xStopButton.Size = new System.Drawing.Size(54, 56);
             this._xStopButton.TabIndex = 17;
             this._xStopButton.Text = "정지";
             this._xStopButton.UseVisualStyleBackColor = true;
@@ -942,7 +952,7 @@
             this._yTargetInput.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this._yTargetInput.DecimalPlaces = 3;
             this._yTargetInput.Font = new System.Drawing.Font("Consolas", 12F);
-            this._yTargetInput.Location = new System.Drawing.Point(387, 84);
+            this._yTargetInput.Location = new System.Drawing.Point(387, 90);
             this._yTargetInput.Maximum = new decimal(new int[] {
             1000000,
             0,
@@ -954,16 +964,16 @@
             0,
             -2147483648});
             this._yTargetInput.Name = "_yTargetInput";
-            this._yTargetInput.Size = new System.Drawing.Size(114, 31);
+            this._yTargetInput.Size = new System.Drawing.Size(114, 26);
             this._yTargetInput.TabIndex = 17;
             this._yTargetInput.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             // 
             // _yMoveButton
             // 
             this._yMoveButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._yMoveButton.Location = new System.Drawing.Point(507, 73);
+            this._yMoveButton.Location = new System.Drawing.Point(507, 75);
             this._yMoveButton.Name = "_yMoveButton";
-            this._yMoveButton.Size = new System.Drawing.Size(54, 54);
+            this._yMoveButton.Size = new System.Drawing.Size(54, 56);
             this._yMoveButton.TabIndex = 18;
             this._yMoveButton.Text = "이동";
             this._yMoveButton.UseVisualStyleBackColor = true;
@@ -971,9 +981,9 @@
             // _yStopButton
             // 
             this._yStopButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._yStopButton.Location = new System.Drawing.Point(567, 73);
+            this._yStopButton.Location = new System.Drawing.Point(567, 75);
             this._yStopButton.Name = "_yStopButton";
-            this._yStopButton.Size = new System.Drawing.Size(54, 54);
+            this._yStopButton.Size = new System.Drawing.Size(54, 56);
             this._yStopButton.TabIndex = 19;
             this._yStopButton.Text = "정지";
             this._yStopButton.UseVisualStyleBackColor = true;
@@ -983,7 +993,7 @@
             this._zTargetInput.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this._zTargetInput.DecimalPlaces = 3;
             this._zTargetInput.Font = new System.Drawing.Font("Consolas", 12F);
-            this._zTargetInput.Location = new System.Drawing.Point(387, 145);
+            this._zTargetInput.Location = new System.Drawing.Point(387, 152);
             this._zTargetInput.Maximum = new decimal(new int[] {
             1000000,
             0,
@@ -995,14 +1005,14 @@
             0,
             -2147483648});
             this._zTargetInput.Name = "_zTargetInput";
-            this._zTargetInput.Size = new System.Drawing.Size(114, 31);
+            this._zTargetInput.Size = new System.Drawing.Size(114, 26);
             this._zTargetInput.TabIndex = 19;
             this._zTargetInput.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             // 
             // _zMoveButton
             // 
             this._zMoveButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._zMoveButton.Location = new System.Drawing.Point(507, 133);
+            this._zMoveButton.Location = new System.Drawing.Point(507, 137);
             this._zMoveButton.Name = "_zMoveButton";
             this._zMoveButton.Size = new System.Drawing.Size(54, 56);
             this._zMoveButton.TabIndex = 20;
@@ -1012,7 +1022,7 @@
             // _zStopButton
             // 
             this._zStopButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._zStopButton.Location = new System.Drawing.Point(567, 133);
+            this._zStopButton.Location = new System.Drawing.Point(567, 137);
             this._zStopButton.Name = "_zStopButton";
             this._zStopButton.Size = new System.Drawing.Size(54, 56);
             this._zStopButton.TabIndex = 21;
@@ -1024,7 +1034,7 @@
             this._xHomeButton.Dock = System.Windows.Forms.DockStyle.Fill;
             this._xHomeButton.Location = new System.Drawing.Point(627, 13);
             this._xHomeButton.Name = "_xHomeButton";
-            this._xHomeButton.Size = new System.Drawing.Size(54, 54);
+            this._xHomeButton.Size = new System.Drawing.Size(54, 56);
             this._xHomeButton.TabIndex = 18;
             this._xHomeButton.Text = "원점";
             this._xHomeButton.UseVisualStyleBackColor = true;
@@ -1032,9 +1042,9 @@
             // _yHomeButton
             // 
             this._yHomeButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._yHomeButton.Location = new System.Drawing.Point(627, 73);
+            this._yHomeButton.Location = new System.Drawing.Point(627, 75);
             this._yHomeButton.Name = "_yHomeButton";
-            this._yHomeButton.Size = new System.Drawing.Size(54, 54);
+            this._yHomeButton.Size = new System.Drawing.Size(54, 56);
             this._yHomeButton.TabIndex = 18;
             this._yHomeButton.Text = "원점";
             this._yHomeButton.UseVisualStyleBackColor = true;
@@ -1042,7 +1052,7 @@
             // _zHomeButton
             // 
             this._zHomeButton.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._zHomeButton.Location = new System.Drawing.Point(627, 133);
+            this._zHomeButton.Location = new System.Drawing.Point(627, 137);
             this._zHomeButton.Name = "_zHomeButton";
             this._zHomeButton.Size = new System.Drawing.Size(54, 56);
             this._zHomeButton.TabIndex = 18;
@@ -1081,7 +1091,7 @@
             this._stageHomeDirLabel.Location = new System.Drawing.Point(125, 6);
             this._stageHomeDirLabel.Name = "_stageHomeDirLabel";
             this._stageHomeDirLabel.Padding = new System.Windows.Forms.Padding(0, 6, 0, 0);
-            this._stageHomeDirLabel.Size = new System.Drawing.Size(77, 26);
+            this._stageHomeDirLabel.Size = new System.Drawing.Size(62, 21);
             this._stageHomeDirLabel.TabIndex = 4;
             this._stageHomeDirLabel.Text = "찾는 방향:";
             // 
@@ -1092,9 +1102,9 @@
             this._stageHomeDirXCombo.Items.AddRange(new object[] {
             "X (-)",
             "X (+)"});
-            this._stageHomeDirXCombo.Location = new System.Drawing.Point(208, 9);
+            this._stageHomeDirXCombo.Location = new System.Drawing.Point(193, 9);
             this._stageHomeDirXCombo.Name = "_stageHomeDirXCombo";
-            this._stageHomeDirXCombo.Size = new System.Drawing.Size(58, 28);
+            this._stageHomeDirXCombo.Size = new System.Drawing.Size(58, 23);
             this._stageHomeDirXCombo.TabIndex = 5;
             // 
             // _stageHomeDirYCombo
@@ -1104,9 +1114,9 @@
             this._stageHomeDirYCombo.Items.AddRange(new object[] {
             "Y (-)",
             "Y (+)"});
-            this._stageHomeDirYCombo.Location = new System.Drawing.Point(272, 9);
+            this._stageHomeDirYCombo.Location = new System.Drawing.Point(257, 9);
             this._stageHomeDirYCombo.Name = "_stageHomeDirYCombo";
-            this._stageHomeDirYCombo.Size = new System.Drawing.Size(58, 28);
+            this._stageHomeDirYCombo.Size = new System.Drawing.Size(58, 23);
             this._stageHomeDirYCombo.TabIndex = 6;
             // 
             // _stageHomeDirZCombo
@@ -1116,14 +1126,14 @@
             this._stageHomeDirZCombo.Items.AddRange(new object[] {
             "Z (-)",
             "Z (+)"});
-            this._stageHomeDirZCombo.Location = new System.Drawing.Point(336, 9);
+            this._stageHomeDirZCombo.Location = new System.Drawing.Point(321, 9);
             this._stageHomeDirZCombo.Name = "_stageHomeDirZCombo";
-            this._stageHomeDirZCombo.Size = new System.Drawing.Size(58, 28);
+            this._stageHomeDirZCombo.Size = new System.Drawing.Size(58, 23);
             this._stageHomeDirZCombo.TabIndex = 7;
             // 
             // _stageSaveOriginButton
             // 
-            this._stageSaveOriginButton.Location = new System.Drawing.Point(400, 9);
+            this._stageSaveOriginButton.Location = new System.Drawing.Point(385, 9);
             this._stageSaveOriginButton.Name = "_stageSaveOriginButton";
             this._stageSaveOriginButton.Size = new System.Drawing.Size(150, 23);
             this._stageSaveOriginButton.TabIndex = 0;
@@ -1133,7 +1143,7 @@
             // 
             // _stageMoveHomeButton
             // 
-            this._stageMoveHomeButton.Location = new System.Drawing.Point(556, 9);
+            this._stageMoveHomeButton.Location = new System.Drawing.Point(541, 9);
             this._stageMoveHomeButton.Name = "_stageMoveHomeButton";
             this._stageMoveHomeButton.Size = new System.Drawing.Size(110, 23);
             this._stageMoveHomeButton.TabIndex = 1;
@@ -1150,7 +1160,7 @@
             this._stageConnRow.Controls.Add(this._stageDirectionButton);
             this._stageConnRow.Controls.Add(this._stageConnLabel);
             this._stageConnRow.Dock = System.Windows.Forms.DockStyle.Top;
-            this._stageConnRow.Location = new System.Drawing.Point(3, 23);
+            this._stageConnRow.Location = new System.Drawing.Point(3, 19);
             this._stageConnRow.Name = "_stageConnRow";
             this._stageConnRow.Padding = new System.Windows.Forms.Padding(6);
             this._stageConnRow.Size = new System.Drawing.Size(694, 36);
@@ -1162,21 +1172,21 @@
             this._stageHostLabel.Location = new System.Drawing.Point(9, 6);
             this._stageHostLabel.Name = "_stageHostLabel";
             this._stageHostLabel.Padding = new System.Windows.Forms.Padding(0, 6, 4, 0);
-            this._stageHostLabel.Size = new System.Drawing.Size(29, 26);
+            this._stageHostLabel.Size = new System.Drawing.Size(24, 21);
             this._stageHostLabel.TabIndex = 0;
             this._stageHostLabel.Text = "IP:";
             // 
             // _stageHostBox
             // 
-            this._stageHostBox.Location = new System.Drawing.Point(44, 9);
+            this._stageHostBox.Location = new System.Drawing.Point(39, 9);
             this._stageHostBox.Name = "_stageHostBox";
-            this._stageHostBox.Size = new System.Drawing.Size(140, 27);
+            this._stageHostBox.Size = new System.Drawing.Size(140, 23);
             this._stageHostBox.TabIndex = 0;
             this._stageHostBox.Text = "192.168.0.123";
             // 
             // _stageConnectButton
             // 
-            this._stageConnectButton.Location = new System.Drawing.Point(190, 9);
+            this._stageConnectButton.Location = new System.Drawing.Point(185, 9);
             this._stageConnectButton.Name = "_stageConnectButton";
             this._stageConnectButton.Size = new System.Drawing.Size(60, 23);
             this._stageConnectButton.TabIndex = 2;
@@ -1186,7 +1196,7 @@
             // 
             // _stageDisconnectButton
             // 
-            this._stageDisconnectButton.Location = new System.Drawing.Point(256, 9);
+            this._stageDisconnectButton.Location = new System.Drawing.Point(251, 9);
             this._stageDisconnectButton.Name = "_stageDisconnectButton";
             this._stageDisconnectButton.Size = new System.Drawing.Size(60, 23);
             this._stageDisconnectButton.TabIndex = 3;
@@ -1196,7 +1206,7 @@
             // 
             // _stageDirectionButton
             // 
-            this._stageDirectionButton.Location = new System.Drawing.Point(322, 9);
+            this._stageDirectionButton.Location = new System.Drawing.Point(317, 9);
             this._stageDirectionButton.Name = "_stageDirectionButton";
             this._stageDirectionButton.Size = new System.Drawing.Size(80, 23);
             this._stageDirectionButton.TabIndex = 5;
@@ -1208,10 +1218,10 @@
             // 
             this._stageConnLabel.AutoSize = true;
             this._stageConnLabel.ForeColor = System.Drawing.Color.Red;
-            this._stageConnLabel.Location = new System.Drawing.Point(408, 6);
+            this._stageConnLabel.Location = new System.Drawing.Point(403, 6);
             this._stageConnLabel.Name = "_stageConnLabel";
             this._stageConnLabel.Padding = new System.Windows.Forms.Padding(8, 6, 0, 0);
-            this._stageConnLabel.Size = new System.Drawing.Size(82, 26);
+            this._stageConnLabel.Size = new System.Drawing.Size(67, 21);
             this._stageConnLabel.TabIndex = 4;
             this._stageConnLabel.Text = "연결 안됨";
             // 
@@ -1256,7 +1266,7 @@
             this._speedLabel.Margin = new System.Windows.Forms.Padding(3, 11, 3, 0);
             this._speedLabel.Name = "_speedLabel";
             this._speedLabel.Padding = new System.Windows.Forms.Padding(0, 6, 4, 0);
-            this._speedLabel.Size = new System.Drawing.Size(46, 26);
+            this._speedLabel.Size = new System.Drawing.Size(38, 21);
             this._speedLabel.TabIndex = 0;
             this._speedLabel.Text = "속도:";
             // 
@@ -1267,15 +1277,15 @@
             "저속",
             "중속",
             "고속"});
-            this._speedCombo.Location = new System.Drawing.Point(308, 20);
+            this._speedCombo.Location = new System.Drawing.Point(300, 20);
             this._speedCombo.Margin = new System.Windows.Forms.Padding(3, 14, 3, 3);
             this._speedCombo.Name = "_speedCombo";
-            this._speedCombo.Size = new System.Drawing.Size(100, 28);
+            this._speedCombo.Size = new System.Drawing.Size(100, 23);
             this._speedCombo.TabIndex = 0;
             // 
             // _stopAllNormalButton
             // 
-            this._stopAllNormalButton.Location = new System.Drawing.Point(414, 20);
+            this._stopAllNormalButton.Location = new System.Drawing.Point(406, 20);
             this._stopAllNormalButton.Margin = new System.Windows.Forms.Padding(3, 14, 3, 3);
             this._stopAllNormalButton.Name = "_stopAllNormalButton";
             this._stopAllNormalButton.Size = new System.Drawing.Size(100, 23);
@@ -1288,7 +1298,7 @@
             // 
             this._stopAllButton.BackColor = System.Drawing.Color.IndianRed;
             this._stopAllButton.ForeColor = System.Drawing.Color.White;
-            this._stopAllButton.Location = new System.Drawing.Point(520, 20);
+            this._stopAllButton.Location = new System.Drawing.Point(512, 20);
             this._stopAllButton.Margin = new System.Windows.Forms.Padding(3, 14, 3, 3);
             this._stopAllButton.Name = "_stopAllButton";
             this._stopAllButton.Size = new System.Drawing.Size(130, 23);
@@ -1300,26 +1310,26 @@
             // _visionHostLabel
             // 
             this._visionHostLabel.AutoSize = true;
-            this._visionHostLabel.Location = new System.Drawing.Point(686, 17);
+            this._visionHostLabel.Location = new System.Drawing.Point(678, 17);
             this._visionHostLabel.Margin = new System.Windows.Forms.Padding(33, 11, 3, 0);
             this._visionHostLabel.Name = "_visionHostLabel";
             this._visionHostLabel.Padding = new System.Windows.Forms.Padding(0, 6, 4, 0);
-            this._visionHostLabel.Size = new System.Drawing.Size(94, 26);
+            this._visionHostLabel.Size = new System.Drawing.Size(76, 21);
             this._visionHostLabel.TabIndex = 3;
             this._visionHostLabel.Text = "비전 IP:포트";
             // 
             // _visionHostBox
             // 
-            this._visionHostBox.Location = new System.Drawing.Point(786, 20);
+            this._visionHostBox.Location = new System.Drawing.Point(760, 20);
             this._visionHostBox.Margin = new System.Windows.Forms.Padding(3, 14, 3, 3);
             this._visionHostBox.Name = "_visionHostBox";
-            this._visionHostBox.Size = new System.Drawing.Size(140, 27);
+            this._visionHostBox.Size = new System.Drawing.Size(140, 23);
             this._visionHostBox.TabIndex = 4;
             this._visionHostBox.Text = "127.0.0.1:5000";
             // 
             // _visionConnectButton
             // 
-            this._visionConnectButton.Location = new System.Drawing.Point(932, 20);
+            this._visionConnectButton.Location = new System.Drawing.Point(906, 20);
             this._visionConnectButton.Margin = new System.Windows.Forms.Padding(3, 14, 3, 3);
             this._visionConnectButton.Name = "_visionConnectButton";
             this._visionConnectButton.Size = new System.Drawing.Size(60, 23);
@@ -1330,7 +1340,7 @@
             // 
             // _visionDisconnectButton
             // 
-            this._visionDisconnectButton.Location = new System.Drawing.Point(998, 20);
+            this._visionDisconnectButton.Location = new System.Drawing.Point(972, 20);
             this._visionDisconnectButton.Margin = new System.Windows.Forms.Padding(3, 14, 3, 3);
             this._visionDisconnectButton.Name = "_visionDisconnectButton";
             this._visionDisconnectButton.Size = new System.Drawing.Size(60, 23);
@@ -1341,7 +1351,7 @@
             // 
             // _visionCorrectButton
             // 
-            this._visionCorrectButton.Location = new System.Drawing.Point(1064, 20);
+            this._visionCorrectButton.Location = new System.Drawing.Point(1038, 20);
             this._visionCorrectButton.Margin = new System.Windows.Forms.Padding(3, 14, 3, 3);
             this._visionCorrectButton.Name = "_visionCorrectButton";
             this._visionCorrectButton.Size = new System.Drawing.Size(100, 23);
@@ -1354,16 +1364,134 @@
             // 
             this._visionConnLabel.AutoSize = true;
             this._visionConnLabel.ForeColor = System.Drawing.Color.Red;
-            this._visionConnLabel.Location = new System.Drawing.Point(1170, 17);
+            this._visionConnLabel.Location = new System.Drawing.Point(1144, 17);
             this._visionConnLabel.Margin = new System.Windows.Forms.Padding(3, 11, 3, 0);
             this._visionConnLabel.Name = "_visionConnLabel";
             this._visionConnLabel.Padding = new System.Windows.Forms.Padding(8, 6, 0, 0);
-            this._visionConnLabel.Size = new System.Drawing.Size(82, 26);
+            this._visionConnLabel.Size = new System.Drawing.Size(67, 21);
             this._visionConnLabel.TabIndex = 8;
             this._visionConnLabel.Text = "연결 안됨";
-            // 
+            //
+            // _measurePanel
+            //
+            this._measurePanel.Controls.Add(this._pivotLabel);
+            this._measurePanel.Controls.Add(this._pivotCombo);
+            this._measurePanel.Controls.Add(this._pivotFindButton);
+            this._measurePanel.Controls.Add(this._scanLabel);
+            this._measurePanel.Controls.Add(this._scanAxisCombo);
+            this._measurePanel.Controls.Add(this._probeResetCheck);
+            this._measurePanel.Controls.Add(this._scanButton);
+            this._measurePanel.Controls.Add(this._measureInfoLabel);
+            this._measurePanel.Dock = System.Windows.Forms.DockStyle.Top;
+            this._measurePanel.Location = new System.Drawing.Point(0, 362);
+            this._measurePanel.Name = "_measurePanel";
+            this._measurePanel.Padding = new System.Windows.Forms.Padding(6, 3, 6, 3);
+            this._measurePanel.Size = new System.Drawing.Size(1384, 40);
+            this._measurePanel.TabIndex = 5;
+            //
+            // _pivotLabel
+            //
+            this._pivotLabel.AutoSize = true;
+            this._pivotLabel.Location = new System.Drawing.Point(9, 6);
+            this._pivotLabel.Margin = new System.Windows.Forms.Padding(3, 3, 3, 0);
+            this._pivotLabel.Name = "_pivotLabel";
+            this._pivotLabel.Padding = new System.Windows.Forms.Padding(0, 6, 4, 0);
+            this._pivotLabel.Size = new System.Drawing.Size(38, 21);
+            this._pivotLabel.TabIndex = 0;
+            this._pivotLabel.Text = "피벗:";
+            //
+            // _pivotCombo
+            //
+            this._pivotCombo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this._pivotCombo.Items.AddRange(new object[] {
+            "TX",
+            "TY",
+            "TZ",
+            "P45",
+            "PTX",
+            "전체"});
+            this._pivotCombo.Location = new System.Drawing.Point(53, 9);
+            this._pivotCombo.Margin = new System.Windows.Forms.Padding(3, 6, 3, 3);
+            this._pivotCombo.Name = "_pivotCombo";
+            this._pivotCombo.Size = new System.Drawing.Size(70, 23);
+            this._pivotCombo.TabIndex = 1;
+            //
+            // _pivotFindButton
+            //
+            this._pivotFindButton.Location = new System.Drawing.Point(129, 9);
+            this._pivotFindButton.Margin = new System.Windows.Forms.Padding(3, 6, 3, 3);
+            this._pivotFindButton.Name = "_pivotFindButton";
+            this._pivotFindButton.Size = new System.Drawing.Size(100, 23);
+            this._pivotFindButton.TabIndex = 2;
+            this._pivotFindButton.Text = "Pivot 찾기";
+            this._pivotFindButton.UseVisualStyleBackColor = true;
+            this._pivotFindButton.Click += new System.EventHandler(this.PivotFindButton_Click);
+            //
+            // _scanLabel
+            //
+            this._scanLabel.AutoSize = true;
+            this._scanLabel.Location = new System.Drawing.Point(265, 6);
+            this._scanLabel.Margin = new System.Windows.Forms.Padding(33, 3, 3, 0);
+            this._scanLabel.Name = "_scanLabel";
+            this._scanLabel.Padding = new System.Windows.Forms.Padding(0, 6, 4, 0);
+            this._scanLabel.Size = new System.Drawing.Size(58, 21);
+            this._scanLabel.TabIndex = 3;
+            this._scanLabel.Text = "Scan 축:";
+            //
+            // _scanAxisCombo
+            //
+            this._scanAxisCombo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this._scanAxisCombo.Items.AddRange(new object[] {
+            "X",
+            "Y",
+            "Z",
+            "TX",
+            "TY",
+            "TZ",
+            "P45",
+            "PTX"});
+            this._scanAxisCombo.Location = new System.Drawing.Point(329, 9);
+            this._scanAxisCombo.Margin = new System.Windows.Forms.Padding(3, 6, 3, 3);
+            this._scanAxisCombo.Name = "_scanAxisCombo";
+            this._scanAxisCombo.Size = new System.Drawing.Size(70, 23);
+            this._scanAxisCombo.TabIndex = 4;
+            //
+            // _probeResetCheck
+            //
+            this._probeResetCheck.AutoSize = true;
+            this._probeResetCheck.Location = new System.Drawing.Point(408, 11);
+            this._probeResetCheck.Margin = new System.Windows.Forms.Padding(6, 8, 3, 3);
+            this._probeResetCheck.Name = "_probeResetCheck";
+            this._probeResetCheck.Size = new System.Drawing.Size(93, 19);
+            this._probeResetCheck.TabIndex = 5;
+            this._probeResetCheck.Text = "Probe Reset";
+            this._probeResetCheck.UseVisualStyleBackColor = true;
+            //
+            // _scanButton
+            //
+            this._scanButton.Location = new System.Drawing.Point(507, 9);
+            this._scanButton.Margin = new System.Windows.Forms.Padding(3, 6, 3, 3);
+            this._scanButton.Name = "_scanButton";
+            this._scanButton.Size = new System.Drawing.Size(100, 23);
+            this._scanButton.TabIndex = 6;
+            this._scanButton.Text = "Scan";
+            this._scanButton.UseVisualStyleBackColor = true;
+            this._scanButton.Click += new System.EventHandler(this.ScanButton_Click);
+            //
+            // _measureInfoLabel
+            //
+            this._measureInfoLabel.AutoSize = true;
+            this._measureInfoLabel.ForeColor = System.Drawing.Color.DimGray;
+            this._measureInfoLabel.Location = new System.Drawing.Point(643, 6);
+            this._measureInfoLabel.Margin = new System.Windows.Forms.Padding(33, 3, 3, 0);
+            this._measureInfoLabel.Name = "_measureInfoLabel";
+            this._measureInfoLabel.Padding = new System.Windows.Forms.Padding(0, 6, 4, 0);
+            this._measureInfoLabel.Size = new System.Drawing.Size(80, 21);
+            this._measureInfoLabel.TabIndex = 7;
+            this._measureInfoLabel.Text = "저장된 피벗: -";
+            //
             // _systemInitBanner
-            // 
+            //
             this._systemInitBanner.BackColor = System.Drawing.Color.DarkOrange;
             this._systemInitBanner.Cursor = System.Windows.Forms.Cursors.Hand;
             this._systemInitBanner.Dock = System.Windows.Forms.DockStyle.Top;
@@ -1405,12 +1533,12 @@
             this._colState,
             this._colZero});
             this._probeGrid.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._probeGrid.Location = new System.Drawing.Point(3, 59);
+            this._probeGrid.Location = new System.Drawing.Point(3, 55);
             this._probeGrid.Name = "_probeGrid";
             this._probeGrid.RowHeadersVisible = false;
             this._probeGrid.RowHeadersWidth = 51;
             this._probeGrid.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this._probeGrid.Size = new System.Drawing.Size(938, 179);
+            this._probeGrid.Size = new System.Drawing.Size(938, 183);
             this._probeGrid.TabIndex = 1;
             this._probeGrid.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.ProbeGrid_CellClick);
             this._probeGrid.CellEndEdit += new System.Windows.Forms.DataGridViewCellEventHandler(this.ProbeGrid_CellEndEdit);
@@ -1454,9 +1582,9 @@
             // 
             this._angleGroup.Controls.Add(this._angleTable);
             this._angleGroup.Dock = System.Windows.Forms.DockStyle.Right;
-            this._angleGroup.Location = new System.Drawing.Point(941, 59);
+            this._angleGroup.Location = new System.Drawing.Point(941, 55);
             this._angleGroup.Name = "_angleGroup";
-            this._angleGroup.Size = new System.Drawing.Size(440, 179);
+            this._angleGroup.Size = new System.Drawing.Size(440, 183);
             this._angleGroup.TabIndex = 2;
             this._angleGroup.TabStop = false;
             this._angleGroup.Text = "프로브 환산 각도 (arcmin)";
@@ -1479,14 +1607,14 @@
             this._angleTable.Controls.Add(this._anglePtxName, 2, 1);
             this._angleTable.Controls.Add(this._anglePtxValue, 3, 1);
             this._angleTable.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._angleTable.Location = new System.Drawing.Point(3, 23);
+            this._angleTable.Location = new System.Drawing.Point(3, 19);
             this._angleTable.Name = "_angleTable";
             this._angleTable.Padding = new System.Windows.Forms.Padding(6);
             this._angleTable.RowCount = 3;
             this._angleTable.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
             this._angleTable.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
             this._angleTable.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
-            this._angleTable.Size = new System.Drawing.Size(434, 153);
+            this._angleTable.Size = new System.Drawing.Size(434, 161);
             this._angleTable.TabIndex = 0;
             // 
             // _angleTxName
@@ -1495,7 +1623,7 @@
             this._angleTxName.Font = new System.Drawing.Font("맑은 고딕", 12F, System.Drawing.FontStyle.Bold);
             this._angleTxName.Location = new System.Drawing.Point(9, 6);
             this._angleTxName.Name = "_angleTxName";
-            this._angleTxName.Size = new System.Drawing.Size(44, 47);
+            this._angleTxName.Size = new System.Drawing.Size(44, 49);
             this._angleTxName.TabIndex = 0;
             this._angleTxName.Text = "TX";
             this._angleTxName.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -1508,7 +1636,7 @@
             this._angleTxValue.Location = new System.Drawing.Point(59, 12);
             this._angleTxValue.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this._angleTxValue.Name = "_angleTxValue";
-            this._angleTxValue.Size = new System.Drawing.Size(155, 35);
+            this._angleTxValue.Size = new System.Drawing.Size(155, 37);
             this._angleTxValue.TabIndex = 1;
             this._angleTxValue.Text = "-";
             this._angleTxValue.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -1517,9 +1645,9 @@
             // 
             this._angleTyName.Dock = System.Windows.Forms.DockStyle.Fill;
             this._angleTyName.Font = new System.Drawing.Font("맑은 고딕", 12F, System.Drawing.FontStyle.Bold);
-            this._angleTyName.Location = new System.Drawing.Point(9, 53);
+            this._angleTyName.Location = new System.Drawing.Point(9, 55);
             this._angleTyName.Name = "_angleTyName";
-            this._angleTyName.Size = new System.Drawing.Size(44, 47);
+            this._angleTyName.Size = new System.Drawing.Size(44, 49);
             this._angleTyName.TabIndex = 2;
             this._angleTyName.Text = "TY";
             this._angleTyName.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -1529,10 +1657,10 @@
             this._angleTyValue.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
             this._angleTyValue.Dock = System.Windows.Forms.DockStyle.Fill;
             this._angleTyValue.Font = new System.Drawing.Font("Consolas", 14F);
-            this._angleTyValue.Location = new System.Drawing.Point(59, 59);
+            this._angleTyValue.Location = new System.Drawing.Point(59, 61);
             this._angleTyValue.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this._angleTyValue.Name = "_angleTyValue";
-            this._angleTyValue.Size = new System.Drawing.Size(155, 35);
+            this._angleTyValue.Size = new System.Drawing.Size(155, 37);
             this._angleTyValue.TabIndex = 3;
             this._angleTyValue.Text = "-";
             this._angleTyValue.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -1541,9 +1669,9 @@
             // 
             this._angleTzName.Dock = System.Windows.Forms.DockStyle.Fill;
             this._angleTzName.Font = new System.Drawing.Font("맑은 고딕", 12F, System.Drawing.FontStyle.Bold);
-            this._angleTzName.Location = new System.Drawing.Point(9, 100);
+            this._angleTzName.Location = new System.Drawing.Point(9, 104);
             this._angleTzName.Name = "_angleTzName";
-            this._angleTzName.Size = new System.Drawing.Size(44, 47);
+            this._angleTzName.Size = new System.Drawing.Size(44, 51);
             this._angleTzName.TabIndex = 4;
             this._angleTzName.Text = "TZ";
             this._angleTzName.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -1553,10 +1681,10 @@
             this._angleTzValue.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
             this._angleTzValue.Dock = System.Windows.Forms.DockStyle.Fill;
             this._angleTzValue.Font = new System.Drawing.Font("Consolas", 14F);
-            this._angleTzValue.Location = new System.Drawing.Point(59, 106);
+            this._angleTzValue.Location = new System.Drawing.Point(59, 110);
             this._angleTzValue.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this._angleTzValue.Name = "_angleTzValue";
-            this._angleTzValue.Size = new System.Drawing.Size(155, 35);
+            this._angleTzValue.Size = new System.Drawing.Size(155, 39);
             this._angleTzValue.TabIndex = 5;
             this._angleTzValue.Text = "-";
             this._angleTzValue.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -1567,7 +1695,7 @@
             this._angleP45Name.Font = new System.Drawing.Font("맑은 고딕", 12F, System.Drawing.FontStyle.Bold);
             this._angleP45Name.Location = new System.Drawing.Point(220, 6);
             this._angleP45Name.Name = "_angleP45Name";
-            this._angleP45Name.Size = new System.Drawing.Size(44, 47);
+            this._angleP45Name.Size = new System.Drawing.Size(44, 49);
             this._angleP45Name.TabIndex = 6;
             this._angleP45Name.Text = "P45";
             this._angleP45Name.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -1580,7 +1708,7 @@
             this._angleP45Value.Location = new System.Drawing.Point(270, 12);
             this._angleP45Value.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this._angleP45Value.Name = "_angleP45Value";
-            this._angleP45Value.Size = new System.Drawing.Size(155, 35);
+            this._angleP45Value.Size = new System.Drawing.Size(155, 37);
             this._angleP45Value.TabIndex = 7;
             this._angleP45Value.Text = "-";
             this._angleP45Value.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -1589,9 +1717,9 @@
             // 
             this._anglePtxName.Dock = System.Windows.Forms.DockStyle.Fill;
             this._anglePtxName.Font = new System.Drawing.Font("맑은 고딕", 12F, System.Drawing.FontStyle.Bold);
-            this._anglePtxName.Location = new System.Drawing.Point(220, 53);
+            this._anglePtxName.Location = new System.Drawing.Point(220, 55);
             this._anglePtxName.Name = "_anglePtxName";
-            this._anglePtxName.Size = new System.Drawing.Size(44, 47);
+            this._anglePtxName.Size = new System.Drawing.Size(44, 49);
             this._anglePtxName.TabIndex = 8;
             this._anglePtxName.Text = "PTX";
             this._anglePtxName.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -1601,10 +1729,10 @@
             this._anglePtxValue.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
             this._anglePtxValue.Dock = System.Windows.Forms.DockStyle.Fill;
             this._anglePtxValue.Font = new System.Drawing.Font("Consolas", 14F);
-            this._anglePtxValue.Location = new System.Drawing.Point(270, 59);
+            this._anglePtxValue.Location = new System.Drawing.Point(270, 61);
             this._anglePtxValue.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this._anglePtxValue.Name = "_anglePtxValue";
-            this._anglePtxValue.Size = new System.Drawing.Size(155, 35);
+            this._anglePtxValue.Size = new System.Drawing.Size(155, 37);
             this._anglePtxValue.TabIndex = 9;
             this._anglePtxValue.Text = "-";
             this._anglePtxValue.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -1619,7 +1747,7 @@
             this._probeBtnRow.Controls.Add(this._probeZeroAllButton);
             this._probeBtnRow.Controls.Add(this._probeConnLabel);
             this._probeBtnRow.Dock = System.Windows.Forms.DockStyle.Top;
-            this._probeBtnRow.Location = new System.Drawing.Point(3, 23);
+            this._probeBtnRow.Location = new System.Drawing.Point(3, 19);
             this._probeBtnRow.Name = "_probeBtnRow";
             this._probeBtnRow.Padding = new System.Windows.Forms.Padding(6);
             this._probeBtnRow.Size = new System.Drawing.Size(1378, 36);
@@ -1692,7 +1820,7 @@
             this._probeConnLabel.Location = new System.Drawing.Point(585, 6);
             this._probeConnLabel.Name = "_probeConnLabel";
             this._probeConnLabel.Padding = new System.Windows.Forms.Padding(8, 6, 0, 0);
-            this._probeConnLabel.Size = new System.Drawing.Size(82, 26);
+            this._probeConnLabel.Size = new System.Drawing.Size(67, 21);
             this._probeConnLabel.TabIndex = 5;
             this._probeConnLabel.Text = "연결 안됨";
             // 
@@ -1721,10 +1849,11 @@
             // 
             // F_Main
             // 
-            this.ClientSize = new System.Drawing.Size(1384, 781);
+            this.ClientSize = new System.Drawing.Size(1384, 821);
             this.Controls.Add(this._probeGroup);
             this.Controls.Add(this._logBox);
             this.Controls.Add(this._systemInitBanner);
+            this.Controls.Add(this._measurePanel);
             this.Controls.Add(this._speedPanel);
             this.Controls.Add(this._topPanel);
             this.Font = new System.Drawing.Font("맑은 고딕", 9F);
@@ -1752,6 +1881,8 @@
             this._stageConnRow.PerformLayout();
             this._speedPanel.ResumeLayout(false);
             this._speedPanel.PerformLayout();
+            this._measurePanel.ResumeLayout(false);
+            this._measurePanel.PerformLayout();
             this._probeGroup.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this._probeGrid)).EndInit();
             this._angleGroup.ResumeLayout(false);
@@ -1826,6 +1957,15 @@
         private System.Windows.Forms.Button _visionCorrectButton;
         private System.Windows.Forms.Label _visionConnLabel;
         private System.Windows.Forms.Label _systemInitBanner;
+        private System.Windows.Forms.FlowLayoutPanel _measurePanel;
+        private System.Windows.Forms.Label _pivotLabel;
+        private System.Windows.Forms.ComboBox _pivotCombo;
+        private System.Windows.Forms.Button _pivotFindButton;
+        private System.Windows.Forms.Label _scanLabel;
+        private System.Windows.Forms.ComboBox _scanAxisCombo;
+        private System.Windows.Forms.CheckBox _probeResetCheck;
+        private System.Windows.Forms.Button _scanButton;
+        private System.Windows.Forms.Label _measureInfoLabel;
         private System.Windows.Forms.GroupBox _probeGroup;
         private System.Windows.Forms.FlowLayoutPanel _probeBtnRow;
         private System.Windows.Forms.Button _probeConnectButton;

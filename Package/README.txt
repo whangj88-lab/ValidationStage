@@ -130,12 +130,31 @@ system.DisconnectAll();
 - 프로브로 환산한 각도는 ReadAll 결과의 Angles (TX, TY, TZ, P45, PTX, 단위 arcmin) 입니다.
   P45 = (-TY + TZ) / √2, PTX = (TY + TZ) / √2 (45° 프리즘 좌표계의 TZ, TX).
   CorrectedReading 과 같은 조건(모듈 7개 모두 정상)이 아니면 null 입니다. 부호는 계산에 이미 반영되어 있습니다.
+- 비전(CSH 비전 프로그램, TCP): await system.ConnectVisionAsync("192.168.0.10:5000") (성공하면 VisionHost.txt 에 저장)
+  VisionResult v = await system.Vision.MeasureAsync(n) = "R_C@n" 전송 후 n 프레임의 X, Y, Z (µm), TX, TY, TZ, PrismTX/TY/TZ (arcmin).
+  값이 Vision.MarkNotFoundValue (99999, 마크 검출 실패) / Vision.MissingFrameValue (88888, 트리거 미수신) 이면 오류입니다
+  (v.ErrorValueAt(i) 로 확인). 실패/시간 초과면 null 이고 연결이 끊어집니다 (다시 연결하십시오).
+- Pivot 찾기 / Scan (전체 시스템 초기화 + 네 장비(스테이지, 헥사포드, 프로브, 비전) 연결 후):
+    await system.FindPivotAsync(PivotTarget.All);           // TX, TY, TZ, P45, PTX 중 하나 또는 All
+    await system.ScanAsync(ScanAxis.TX, probeReset: false);  // X, Y, Z, TX, TY, TZ, P45, PTX
+  행정/간격은 고정 (X ±1550, Y ±1700, Z ±1400 µm / 50 µm, TX ±150, TY ±170, TZ ±180, P45/PTX ±180 arcmin / 10 arcmin),
+  위치마다 비전 100 프레임 + 프로브 1회. 결과 csv: C:\ValidationStage\Result\Scan (ValidationSystem.ResultDirectory)
+  SD_<축>_Scan_<시각>.csv, TX 는 SD_TY_Prsm_..., P45 는 SD_TZ_Prsm_..., PTX 는 SD_TX_Prsm_... 도 저장합니다.
+  피벗은 차례대로 찾아야 합니다 (TY 는 TX, TZ 는 TX·TY, P45 는 TY, PTX 는 TZ 피벗이 저장되어 있어야 함).
+  회전축(TX~PTX) Scan 은 그 피벗이 저장되어 있어야 합니다. probeReset = true 면 Fid Org / 피벗을 다시 찾습니다 (TX, TY 피벗 필요).
+  저장된 값: system.GetSavedPivot(PivotTarget.TX), system.GetSavedFidOrg() (µm, 없으면 null).
+  실행 중 상태: system.IsMeasureRunning, system.CurrentMeasureProgress (Step, Target, Current/Total).
+  끝난 뒤 결과: system.LastMeasureResult (Success, Aborted, Message, Files). 속도는 실행 중 중속, 끝나면 저속입니다.
+  실행 중 EmergencyStopAllAsync / StopAllAsync / StopAxisAsync 를 부르면 그 자리에서 중단합니다 (축은 멈춘 위치).
+  실행 중에는 다른 이동 명령을 보내지 마십시오. 헥사포드 TILTEDCS 좌표계는 끝나면 시작 전 값으로 되돌립니다
+  (중단으로 되돌리지 못하면 다음 Pivot 찾기/Scan 시작 때 되돌립니다).
 
 
 6. 예제 프로그램
 ----------------
 Sample\ValidationStage.sln 을 Visual Studio 2019 이상에서 열고 x64 로 빌드합니다.
 (Visual Studio 설치 시 ".NET 데스크톱 개발" 워크로드와 .NET Framework 4.8 대상 팩이 필요합니다)
-F_Main.cs 가 위 사용법을 모두 보여 줍니다 (연결, 저속 설정, 조그/이동/정지, 원점, 상태 표시, 프로브 읽기).
-예제가 쓰는 설정 파일(StageHost.txt, HexapodHost.txt, ProbeLabels.txt, VisionHost.txt)은 C:\ValidationStage\DoNotTouch
+F_Main.cs 가 위 사용법을 모두 보여 줍니다 (연결, 저속 설정, 조그/이동/정지, 원점, 상태 표시, 프로브 읽기, 비전 보정, Pivot 찾기/Scan).
+예제가 쓰는 설정 파일(StageHost.txt, HexapodHost.txt, ProbeLabels.txt, VisionHost.txt, PivotXYZ.txt, PrismPivot.txt,
+MeasureCondition.txt)은 C:\ValidationStage\DoNotTouch
 (ValidationSystem.SettingsDirectory) 에 자동으로 만들어집니다. 이 폴더의 파일은 임의로 수정하지 마십시오.

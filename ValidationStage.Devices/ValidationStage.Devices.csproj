@@ -62,12 +62,15 @@
   <ItemGroup>
     <Compile Include="Common.cs" />
     <Compile Include="Hexapod.cs" />
+    <Compile Include="MeasureMath.cs" />
     <Compile Include="MotorizedStage.cs" />
     <Compile Include="PI_GCS2.cs" />
     <Compile Include="Probe.cs" />
     <Compile Include="ProbeTiltCorrection.cs" />
     <Compile Include="ProbeTiltMeasurement.cs" />
     <Compile Include="ValidationSystem.cs" />
+    <Compile Include="ValidationSystem.Measure.cs" />
+    <Compile Include="Vision.cs" />
     <Compile Include="ValidationSystem.ProbeTilt.cs">
       <DependentUpon>ValidationSystem.cs</DependentUpon>
     </Compile>
