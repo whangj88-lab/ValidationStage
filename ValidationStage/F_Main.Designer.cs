@@ -134,6 +134,10 @@
             this._scanAxisCombo = new System.Windows.Forms.ComboBox();
             this._probeResetCheck = new System.Windows.Forms.CheckBox();
             this._scanButton = new System.Windows.Forms.Button();
+            this._tiltZeroLabel = new System.Windows.Forms.Label();
+            this._tiltZeroCombo = new System.Windows.Forms.ComboBox();
+            this._prismPivotLabel = new System.Windows.Forms.Label();
+            this._prismPivotCombo = new System.Windows.Forms.ComboBox();
             this._measureInfoLabel = new System.Windows.Forms.Label();
             this._probeGroup = new System.Windows.Forms.GroupBox();
             this._probeGrid = new System.Windows.Forms.DataGridView();
@@ -1371,9 +1375,26 @@
             this._visionConnLabel.Size = new System.Drawing.Size(67, 21);
             this._visionConnLabel.TabIndex = 8;
             this._visionConnLabel.Text = "연결 안됨";
-            //
+            // 
+            // _systemInitBanner
+            // 
+            this._systemInitBanner.BackColor = System.Drawing.Color.DarkOrange;
+            this._systemInitBanner.Cursor = System.Windows.Forms.Cursors.Hand;
+            this._systemInitBanner.Dock = System.Windows.Forms.DockStyle.Top;
+            this._systemInitBanner.Font = new System.Drawing.Font("맑은 고딕", 13F, System.Drawing.FontStyle.Bold);
+            this._systemInitBanner.ForeColor = System.Drawing.Color.White;
+            this._systemInitBanner.Location = new System.Drawing.Point(0, 402);
+            this._systemInitBanner.Name = "_systemInitBanner";
+            this._systemInitBanner.Padding = new System.Windows.Forms.Padding(12, 0, 12, 0);
+            this._systemInitBanner.Size = new System.Drawing.Size(1384, 48);
+            this._systemInitBanner.TabIndex = 4;
+            this._systemInitBanner.Text = "전체 시스템 초기화 상태";
+            this._systemInitBanner.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this._systemInitBanner.Visible = false;
+            this._systemInitBanner.Click += new System.EventHandler(this.SystemInitBanner_Click);
+            // 
             // _measurePanel
-            //
+            // 
             this._measurePanel.Controls.Add(this._pivotLabel);
             this._measurePanel.Controls.Add(this._pivotCombo);
             this._measurePanel.Controls.Add(this._pivotFindButton);
@@ -1381,6 +1402,10 @@
             this._measurePanel.Controls.Add(this._scanAxisCombo);
             this._measurePanel.Controls.Add(this._probeResetCheck);
             this._measurePanel.Controls.Add(this._scanButton);
+            this._measurePanel.Controls.Add(this._tiltZeroLabel);
+            this._measurePanel.Controls.Add(this._tiltZeroCombo);
+            this._measurePanel.Controls.Add(this._prismPivotLabel);
+            this._measurePanel.Controls.Add(this._prismPivotCombo);
             this._measurePanel.Controls.Add(this._measureInfoLabel);
             this._measurePanel.Dock = System.Windows.Forms.DockStyle.Top;
             this._measurePanel.Location = new System.Drawing.Point(0, 362);
@@ -1388,9 +1413,9 @@
             this._measurePanel.Padding = new System.Windows.Forms.Padding(6, 3, 6, 3);
             this._measurePanel.Size = new System.Drawing.Size(1384, 40);
             this._measurePanel.TabIndex = 5;
-            //
+            // 
             // _pivotLabel
-            //
+            // 
             this._pivotLabel.AutoSize = true;
             this._pivotLabel.Location = new System.Drawing.Point(9, 6);
             this._pivotLabel.Margin = new System.Windows.Forms.Padding(3, 3, 3, 0);
@@ -1399,9 +1424,9 @@
             this._pivotLabel.Size = new System.Drawing.Size(38, 21);
             this._pivotLabel.TabIndex = 0;
             this._pivotLabel.Text = "피벗:";
-            //
+            // 
             // _pivotCombo
-            //
+            // 
             this._pivotCombo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this._pivotCombo.Items.AddRange(new object[] {
             "TX",
@@ -1415,9 +1440,9 @@
             this._pivotCombo.Name = "_pivotCombo";
             this._pivotCombo.Size = new System.Drawing.Size(70, 23);
             this._pivotCombo.TabIndex = 1;
-            //
+            // 
             // _pivotFindButton
-            //
+            // 
             this._pivotFindButton.Location = new System.Drawing.Point(129, 9);
             this._pivotFindButton.Margin = new System.Windows.Forms.Padding(3, 6, 3, 3);
             this._pivotFindButton.Name = "_pivotFindButton";
@@ -1426,20 +1451,20 @@
             this._pivotFindButton.Text = "Pivot 찾기";
             this._pivotFindButton.UseVisualStyleBackColor = true;
             this._pivotFindButton.Click += new System.EventHandler(this.PivotFindButton_Click);
-            //
+            // 
             // _scanLabel
-            //
+            // 
             this._scanLabel.AutoSize = true;
             this._scanLabel.Location = new System.Drawing.Point(265, 6);
             this._scanLabel.Margin = new System.Windows.Forms.Padding(33, 3, 3, 0);
             this._scanLabel.Name = "_scanLabel";
             this._scanLabel.Padding = new System.Windows.Forms.Padding(0, 6, 4, 0);
-            this._scanLabel.Size = new System.Drawing.Size(58, 21);
+            this._scanLabel.Size = new System.Drawing.Size(56, 21);
             this._scanLabel.TabIndex = 3;
             this._scanLabel.Text = "Scan 축:";
-            //
+            // 
             // _scanAxisCombo
-            //
+            // 
             this._scanAxisCombo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this._scanAxisCombo.Items.AddRange(new object[] {
             "X",
@@ -1450,26 +1475,26 @@
             "TZ",
             "P45",
             "PTX"});
-            this._scanAxisCombo.Location = new System.Drawing.Point(329, 9);
+            this._scanAxisCombo.Location = new System.Drawing.Point(327, 9);
             this._scanAxisCombo.Margin = new System.Windows.Forms.Padding(3, 6, 3, 3);
             this._scanAxisCombo.Name = "_scanAxisCombo";
             this._scanAxisCombo.Size = new System.Drawing.Size(70, 23);
             this._scanAxisCombo.TabIndex = 4;
-            //
+            // 
             // _probeResetCheck
-            //
+            // 
             this._probeResetCheck.AutoSize = true;
-            this._probeResetCheck.Location = new System.Drawing.Point(408, 11);
+            this._probeResetCheck.Location = new System.Drawing.Point(406, 11);
             this._probeResetCheck.Margin = new System.Windows.Forms.Padding(6, 8, 3, 3);
             this._probeResetCheck.Name = "_probeResetCheck";
-            this._probeResetCheck.Size = new System.Drawing.Size(93, 19);
+            this._probeResetCheck.Size = new System.Drawing.Size(89, 19);
             this._probeResetCheck.TabIndex = 5;
             this._probeResetCheck.Text = "Probe Reset";
             this._probeResetCheck.UseVisualStyleBackColor = true;
-            //
+            // 
             // _scanButton
-            //
-            this._scanButton.Location = new System.Drawing.Point(507, 9);
+            // 
+            this._scanButton.Location = new System.Drawing.Point(501, 9);
             this._scanButton.Margin = new System.Windows.Forms.Padding(3, 6, 3, 3);
             this._scanButton.Name = "_scanButton";
             this._scanButton.Size = new System.Drawing.Size(100, 23);
@@ -1477,35 +1502,67 @@
             this._scanButton.Text = "Scan";
             this._scanButton.UseVisualStyleBackColor = true;
             this._scanButton.Click += new System.EventHandler(this.ScanButton_Click);
-            //
+            // 
+            // _tiltZeroLabel
+            // 
+            this._tiltZeroLabel.AutoSize = true;
+            this._tiltZeroLabel.Location = new System.Drawing.Point(637, 6);
+            this._tiltZeroLabel.Margin = new System.Windows.Forms.Padding(33, 3, 3, 0);
+            this._tiltZeroLabel.Name = "_tiltZeroLabel";
+            this._tiltZeroLabel.Padding = new System.Windows.Forms.Padding(0, 6, 4, 0);
+            this._tiltZeroLabel.Size = new System.Drawing.Size(66, 21);
+            this._tiltZeroLabel.TabIndex = 8;
+            this._tiltZeroLabel.Text = "각도 영점:";
+            // 
+            // _tiltZeroCombo
+            // 
+            this._tiltZeroCombo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this._tiltZeroCombo.Items.AddRange(new object[] {
+            "기존 (빼기)",
+            "1:1 보정",
+            "응답 행렬"});
+            this._tiltZeroCombo.Location = new System.Drawing.Point(709, 9);
+            this._tiltZeroCombo.Margin = new System.Windows.Forms.Padding(3, 6, 3, 3);
+            this._tiltZeroCombo.Name = "_tiltZeroCombo";
+            this._tiltZeroCombo.Size = new System.Drawing.Size(95, 23);
+            this._tiltZeroCombo.TabIndex = 9;
+            this._tiltZeroCombo.SelectedIndexChanged += new System.EventHandler(this.TiltZeroCombo_SelectedIndexChanged);
+            // 
+            // _prismPivotLabel
+            // 
+            this._prismPivotLabel.AutoSize = true;
+            this._prismPivotLabel.Location = new System.Drawing.Point(810, 6);
+            this._prismPivotLabel.Margin = new System.Windows.Forms.Padding(3, 3, 3, 0);
+            this._prismPivotLabel.Name = "_prismPivotLabel";
+            this._prismPivotLabel.Padding = new System.Windows.Forms.Padding(0, 6, 4, 0);
+            this._prismPivotLabel.Size = new System.Drawing.Size(78, 21);
+            this._prismPivotLabel.TabIndex = 10;
+            this._prismPivotLabel.Text = "프리즘 피벗:";
+            // 
+            // _prismPivotCombo
+            // 
+            this._prismPivotCombo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this._prismPivotCombo.Items.AddRange(new object[] {
+            "원 맞춤",
+            "각도 사용"});
+            this._prismPivotCombo.Location = new System.Drawing.Point(894, 9);
+            this._prismPivotCombo.Margin = new System.Windows.Forms.Padding(3, 6, 3, 3);
+            this._prismPivotCombo.Name = "_prismPivotCombo";
+            this._prismPivotCombo.Size = new System.Drawing.Size(85, 23);
+            this._prismPivotCombo.TabIndex = 11;
+            this._prismPivotCombo.SelectedIndexChanged += new System.EventHandler(this.PrismPivotCombo_SelectedIndexChanged);
+            // 
             // _measureInfoLabel
-            //
+            // 
             this._measureInfoLabel.AutoSize = true;
             this._measureInfoLabel.ForeColor = System.Drawing.Color.DimGray;
-            this._measureInfoLabel.Location = new System.Drawing.Point(643, 6);
+            this._measureInfoLabel.Location = new System.Drawing.Point(1015, 6);
             this._measureInfoLabel.Margin = new System.Windows.Forms.Padding(33, 3, 3, 0);
             this._measureInfoLabel.Name = "_measureInfoLabel";
             this._measureInfoLabel.Padding = new System.Windows.Forms.Padding(0, 6, 4, 0);
-            this._measureInfoLabel.Size = new System.Drawing.Size(80, 21);
+            this._measureInfoLabel.Size = new System.Drawing.Size(87, 21);
             this._measureInfoLabel.TabIndex = 7;
             this._measureInfoLabel.Text = "저장된 피벗: -";
-            //
-            // _systemInitBanner
-            //
-            this._systemInitBanner.BackColor = System.Drawing.Color.DarkOrange;
-            this._systemInitBanner.Cursor = System.Windows.Forms.Cursors.Hand;
-            this._systemInitBanner.Dock = System.Windows.Forms.DockStyle.Top;
-            this._systemInitBanner.Font = new System.Drawing.Font("맑은 고딕", 13F, System.Drawing.FontStyle.Bold);
-            this._systemInitBanner.ForeColor = System.Drawing.Color.White;
-            this._systemInitBanner.Location = new System.Drawing.Point(0, 362);
-            this._systemInitBanner.Name = "_systemInitBanner";
-            this._systemInitBanner.Padding = new System.Windows.Forms.Padding(12, 0, 12, 0);
-            this._systemInitBanner.Size = new System.Drawing.Size(1384, 48);
-            this._systemInitBanner.TabIndex = 4;
-            this._systemInitBanner.Text = "전체 시스템 초기화 상태";
-            this._systemInitBanner.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            this._systemInitBanner.Visible = false;
-            this._systemInitBanner.Click += new System.EventHandler(this.SystemInitBanner_Click);
             // 
             // _probeGroup
             // 
@@ -1513,7 +1570,7 @@
             this._probeGroup.Controls.Add(this._angleGroup);
             this._probeGroup.Controls.Add(this._probeBtnRow);
             this._probeGroup.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._probeGroup.Location = new System.Drawing.Point(0, 410);
+            this._probeGroup.Location = new System.Drawing.Point(0, 450);
             this._probeGroup.Name = "_probeGroup";
             this._probeGroup.Size = new System.Drawing.Size(1384, 241);
             this._probeGroup.TabIndex = 2;
@@ -1830,7 +1887,7 @@
             this._logBox.Dock = System.Windows.Forms.DockStyle.Bottom;
             this._logBox.Font = new System.Drawing.Font("Consolas", 9F);
             this._logBox.ForeColor = System.Drawing.Color.LightGreen;
-            this._logBox.Location = new System.Drawing.Point(0, 651);
+            this._logBox.Location = new System.Drawing.Point(0, 691);
             this._logBox.Multiline = true;
             this._logBox.Name = "_logBox";
             this._logBox.ReadOnly = true;
@@ -1966,6 +2023,10 @@
         private System.Windows.Forms.CheckBox _probeResetCheck;
         private System.Windows.Forms.Button _scanButton;
         private System.Windows.Forms.Label _measureInfoLabel;
+        private System.Windows.Forms.Label _tiltZeroLabel;
+        private System.Windows.Forms.ComboBox _tiltZeroCombo;
+        private System.Windows.Forms.Label _prismPivotLabel;
+        private System.Windows.Forms.ComboBox _prismPivotCombo;
         private System.Windows.Forms.GroupBox _probeGroup;
         private System.Windows.Forms.FlowLayoutPanel _probeBtnRow;
         private System.Windows.Forms.Button _probeConnectButton;

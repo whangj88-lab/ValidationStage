@@ -47,6 +47,28 @@ namespace ValidationStage.Devices
         PTX
     }
 
+    /// <summary>
+    /// Scan 시 비전 TX, TY, TZ 영점을 잡는 방식 (<see cref="ValidationSystem.ScanTiltZeroMode"/>). 장비 확인용 임시 옵션 - 확인 후 하나로 정한다.
+    /// </summary>
+    public enum TiltZeroMode
+    {
+        /// <summary>기존 방식: 헥사포드 0 에서 잰 비전 TX, TY, TZ 를 측정값에서 뺀다</summary>
+        Subtract,
+        /// <summary>1:1 보정: 비전 TX, TY, TZ 가 0 이 되도록 헥사포드를 (−비전값) 만큼 반복 이동한 자세를 기준으로 스캔</summary>
+        Direct,
+        /// <summary>응답 행렬: 헥사포드 TX, TY, TZ 를 하나씩 움직여 잰 비전 응답의 역행렬로 반복 이동한 자세를 기준으로 스캔</summary>
+        ResponseMatrix
+    }
+
+    /// <summary>P45/PTX 프리즘 피벗의 회전 중심 계산 방식 (<see cref="ValidationSystem.PrismPivotCalculation"/>). 장비 확인용 임시 옵션.</summary>
+    public enum PrismPivotMethod
+    {
+        /// <summary>기존 방식 (참고 프로젝트와 같음): 5 점에 3차원 원을 맞춘다</summary>
+        CircleFit,
+        /// <summary>비전 TX, TY, TZ 변화로 회전량을 알고 회전 중심을 푼다 (TX/TY/TZ 피벗과 같은 원리)</summary>
+        KnownAngle
+    }
+
     /// <summary>Pivot 찾기 / Scan 진행 단계. 실행 중이 아니면 <see cref="None"/>.</summary>
     public enum MeasureStep
     {
@@ -64,6 +86,8 @@ namespace ValidationStage.Devices
         FindPrismPivot,
         /// <summary>스캔 측정</summary>
         Scanning,
+        /// <summary>비전 TX, TY, TZ 영점 자세 찾기 (<see cref="ValidationSystem.ScanTiltZeroMode"/> 가 Subtract 가 아닐 때)</summary>
+        FindTiltZero,
         /// <summary>원위치 복귀 / 좌표계 복원</summary>
         Returning
     }
@@ -151,6 +175,11 @@ namespace ValidationStage.Devices
         private const int PrismPivotMaxIterations = 15;
         private const double PrismCSAngleDeg = 45;
         private const int FidOrgIterations = 4;
+        private const double TiltZeroTolerance = 0.05;    // arcmin
+        private const double TiltZeroAcceptable = 1.0;    // arcmin: 반복 안에 수렴하지 못해도 이 안이면 경고 후 진행 (X, Y, Z 는 1 µm)
+        private const int TiltZeroMaxIterations = 10;
+        private const double TiltResponseStep = 5;        // arcmin
+        private const double TiltResponseMinDet = 0.05;   // 응답 행렬식 (정상이면 약 ±1)
 
         // 피벗 (µm, TILTEDCS 원점 기준). 없으면 null.
         private readonly double[][] _pivots = new double[3][];        // TX, TY, TZ
@@ -161,6 +190,10 @@ namespace ValidationStage.Devices
         // 실행 중에만 쓰는 값
         private double[] _csOrgStage;              // CSHorg 스테이지 위치 (µm)
         private double[] _csOrgTilt = new double[3];  // CSHorg 에서 잰 비전 TX, TY, TZ (arcmin) - 측정값에서 뺀다
+        private double[] _hexBase = new double[3];    // Scan 기준 헥사포드 TX, TY, TZ (arcmin). Subtract 방식이면 0, 아니면 비전 TX~TZ = 0 자세.
+        private double[] _csOrgProbeShift = new double[3]; // 영점 자세에서 다시 잡은 프로브 영점이 _csOrgProbe 의 영점에서 옮겨 간 양 (pZ 보정용)
+        private TiltZeroMode _tiltZeroMode;           // 실행 시작 때의 ScanTiltZeroMode
+        private PrismPivotMethod _prismPivotMethod;   // 실행 시작 때의 PrismPivotCalculation
         private double[] _savedTiltedPose;         // 시작 전 TILTEDCS (mm, deg). 되돌려야 할 값이 남아 있으면 null 이 아님.
         private bool _initializedBeforePendingPose; // 좌표계를 못 되돌리고 끝난 실행이 시작할 때 초기화 상태였는지
 
@@ -202,6 +235,16 @@ namespace ValidationStage.Devices
 
         /// <summary>마지막 Pivot 찾기 / Scan 결과 (아직 실행한 적 없으면 null)</summary>
         public MeasureResult LastMeasureResult { get; private set; }
+
+        /// <summary>
+        /// Scan(X~TZ, P45, PTX) 의 비전 TX, TY, TZ 영점 방식. 기본 <see cref="TiltZeroMode.Subtract"/> (기존 방식). 실행 시작 때의 값을 쓴다.
+        /// Direct/ResponseMatrix: CSHorg 후 스캔에 쓸 피벗(과 프리즘 좌표계)으로 바꾸고, 비전 X~TZ 가 모두 0 이 되도록 스테이지와 헥사포드를 함께 반복 보정한다.
+        /// 그 자리에서 프로브 영점을 잡고, 헥사포드 축은 그 자세 + 스캔 각도로 움직인다. Pivot 찾기는 어느 방식이든 헥사포드 0 에서 한다. 장비 확인용 임시 옵션.
+        /// </summary>
+        public TiltZeroMode ScanTiltZeroMode { get; set; } = TiltZeroMode.Subtract;
+
+        /// <summary>P45/PTX 프리즘 피벗 회전 중심 계산 방식. 기본 <see cref="PrismPivotMethod.CircleFit"/> (기존 방식). 실행 시작 때의 값을 쓴다. 장비 확인용 임시 옵션.</summary>
+        public PrismPivotMethod PrismPivotCalculation { get; set; } = PrismPivotMethod.CircleFit;
 
         /// <summary>저장된 피벗 (µm, 헥사포드 좌표계 TILTEDCS 기준 X, Y, Z). 찾은 적 없으면 null. <see cref="PivotTarget.All"/> 은 null.</summary>
         public double[] GetSavedPivot(PivotTarget target)
@@ -266,6 +309,8 @@ namespace ValidationStage.Devices
                 _measureStopRequested = false;
                 _measureRunning = true;
             }
+            _tiltZeroMode = ScanTiltZeroMode;
+            _prismPivotMethod = PrismPivotCalculation;
             var watch = System.Diagnostics.Stopwatch.StartNew();
             _measureFiles = new List<string>();
             bool ok = false;
@@ -483,6 +528,8 @@ namespace ValidationStage.Devices
             }
             _savedTiltedPose = pose;
             _csOrgTilt = new double[3];
+            _hexBase = new double[3];
+            _csOrgProbeShift = new double[3];
             return true;
         }
 
@@ -597,6 +644,11 @@ namespace ValidationStage.Devices
             {
                 _log.Add(T("저장된 Fid Org 가 없어 pZ 를 보정하지 않습니다", "No saved Fid Org - pZ is not compensated"));
             }
+            if (_tiltZeroMode != TiltZeroMode.Subtract
+                && !await FindTiltZeroAsync(axis >= ScanAxis.TX ? _pivots[(int)axis - 3] : new double[3], 0, axis.ToString()))
+            {
+                return false;
+            }
 
             List<ScanRow> rows = await ScanAxisAsync((Axis)(int)axis);
             if (rows == null)
@@ -637,23 +689,30 @@ namespace ValidationStage.Devices
             {
                 return false;
             }
+            // 영점 자세 방식이면 프리즘 좌표계에서 비전 TX~TZ = 0 자세를 찾는다 (그 자리에서 프로브 영점 - Probe Reset 과 상관없이).
+            if (_tiltZeroMode != TiltZeroMode.Subtract
+                && (!await FindTiltZeroAsync(pivot, PrismCSAngleDeg, which == 0 ? "P45" : "PTX") || !await HexMoveAsync(_hexBase) || !await DelayAsync(400)))
+            {
+                return false;
+            }
+            double baseAngle = _hexBase[(int)axis - 3];
 
             var positions = Positions(PrismStroke, PrismStep);
             var rows = new List<ScanRow>();
             ReportMeasure(MeasureStep.Scanning, which == 0 ? "P45" : "PTX", 0, positions.Count);
-            if (!await HexMoveAxisAsync(axis, -PrismStroke - 10) || !await DelayAsync(400))
+            if (!await HexMoveAxisAsync(axis, baseAngle - PrismStroke - 10) || !await DelayAsync(400))
             {
                 return false;
             }
             for (int i = 0; i < positions.Count; i++)
             {
-                if (!await HexMoveAxisAsync(axis, positions[i]) || !await DelayAsync(400) || !await MeasureRowsAsync(rows, ScanFrames))
+                if (!await HexMoveAxisAsync(axis, baseAngle + positions[i]) || !await DelayAsync(400) || !await MeasureRowsAsync(rows, ScanFrames))
                 {
                     return false;
                 }
                 ReportMeasure(MeasureStep.Scanning, which == 0 ? "P45" : "PTX", i + 1, positions.Count);
             }
-            if (!await HexMoveAxisAsync(axis, 0))
+            if (!await HexMoveAxisAsync(axis, baseAngle))
             {
                 return false;
             }
@@ -667,6 +726,7 @@ namespace ValidationStage.Devices
         {
             ReportMeasure(MeasureStep.FindCSHorg, "", 0, CSHorgMaxIterations);
             _csOrgTilt = new double[3];
+            _hexBase = new double[3];
             if (!await HexMoveAsync(new double[3]) || !SetPivotPose(new double[3], 0))
             {
                 return false;
@@ -715,12 +775,166 @@ namespace ValidationStage.Devices
                     return false;
                 }
                 _csOrgTilt = new[] { mark[3], mark[4], mark[5] };
+                _csOrgProbeShift = new double[3];
             }
             _log.Add(string.Format(CultureInfo.InvariantCulture,
                 T("CSHorg: 스테이지 X {0:0.000}, Y {1:0.000}, Z {2:0.000} µm / 비전 TX {3:0.0000}, TY {4:0.0000}, TZ {5:0.0000} arcmin{6}",
                   "CSHorg: stage X {0:0.000}, Y {1:0.000}, Z {2:0.000} um / vision TX {3:0.0000}, TY {4:0.0000}, TZ {5:0.0000} arcmin{6}"),
                 _csOrgStage[0], _csOrgStage[1], _csOrgStage[2], mark[3], mark[4], mark[5], resetProbe ? T(" (프로브 영점)", " (probes zeroed)") : ""));
             return true;
+        }
+
+        // 비전 TX, TY, TZ = 0 자세 찾기 (ScanTiltZeroMode = Direct / ResponseMatrix, 참고 프로젝트에는 없음).
+        // 헥사포드 0 에서 스캔에 쓸 피벗(과 좌표계 각도)으로 바꾼 뒤, 헥사포드는 비전 TX~TZ 로, 스테이지는 비전 X~Z 로 함께 반복 보정한다.
+        // 피벗에 따라 같은 각도로 가도 마크 위치가 달라지므로 (피벗 0 이면 37' 에 약 150 µm), 스캔 피벗으로 찾아야 스캔 시작점이 비전 0 이 된다.
+        // 찾은 자세 = Scan 기준 (_hexBase, _csOrgStage). 그 자리에서 프로브 영점을 잡고, 남은 비전 TX~TZ 는 측정값에서 뺀다.
+        private async Task<bool> FindTiltZeroAsync(double[] pivotUm, double angleDeg, string target)
+        {
+            ReportMeasure(MeasureStep.FindTiltZero, target, 0, TiltZeroMaxIterations);
+            _csOrgTilt = new double[3];
+            _hexBase = new double[3];
+            if (!await StageMoveAsync(_csOrgStage) || !await HexMoveAsync(new double[3]) || !SetPivotPose(pivotUm, angleDeg) || !await DelayAsync(400))
+            {
+                return false;
+            }
+            double[,] inverse = null;
+            if (_tiltZeroMode == TiltZeroMode.ResponseMatrix)
+            {
+                inverse = await MeasureTiltResponseAsync(target);
+                if (inverse == null)
+                {
+                    return false;
+                }
+            }
+
+            var hex = new double[3];
+            var stage = (double[])_csOrgStage.Clone();
+            double[] mark = null;
+            double firstTilt = 0;
+            bool converged = false;
+            for (int itr = 0; itr < TiltZeroMaxIterations; itr++)
+            {
+                if (!await HexMoveAsync(hex) || !await StageMoveAsync(stage) || !await DelayAsync(600))
+                {
+                    return false;
+                }
+                mark = await MarkAsync();
+                if (mark == null)
+                {
+                    return false;
+                }
+                double tilt = Math.Max(Math.Abs(mark[3]), Math.Max(Math.Abs(mark[4]), Math.Abs(mark[5])));
+                ReportMeasure(MeasureStep.FindTiltZero, target, itr + 1, TiltZeroMaxIterations);
+                _log.Add(string.Format(CultureInfo.InvariantCulture,
+                    "Tilt zero ({0}, {1}) itr {2}: hexapod TX {3:0.0000}, TY {4:0.0000}, TZ {5:0.0000} / vision X {6:0.000}, Y {7:0.000}, Z {8:0.000} um, TX {9:0.0000}, TY {10:0.0000}, TZ {11:0.0000} arcmin",
+                    target, _tiltZeroMode, itr + 1, hex[0], hex[1], hex[2], mark[0], mark[1], mark[2], mark[3], mark[4], mark[5]));
+                if (Math.Abs(mark[0]) < CSHorgTolerance && Math.Abs(mark[1]) < CSHorgTolerance && Math.Abs(mark[2]) < CSHorgTolerance && tilt < TiltZeroTolerance)
+                {
+                    converged = true;
+                    break;
+                }
+                if (itr == 0)
+                {
+                    firstTilt = tilt;
+                }
+                else if (tilt > 2 * firstTilt + 1)
+                {
+                    return Fail(T($"비전 TX, TY, TZ 영점 찾기가 발산합니다 ({_tiltZeroMode}, 처음 {firstTilt:0.000}' → {tilt:0.000}')",
+                        $"Vision TX, TY, TZ zero search is diverging ({_tiltZeroMode}, first {firstTilt:0.000}' -> {tilt:0.000}')"));
+                }
+                if (itr == TiltZeroMaxIterations - 1)
+                {
+                    break;   // 마지막으로 잰 자리에 머문다
+                }
+                double[] v = { mark[3], mark[4], mark[5] };
+                double[] d = inverse == null ? v : MeasureMath.MatVec(inverse, v);
+                for (int k = 0; k < 3; k++)
+                {
+                    hex[k] -= d[k];
+                    stage[k] -= mark[k];
+                }
+            }
+            if (!converged)
+            {
+                double tilt = Math.Max(Math.Abs(mark[3]), Math.Max(Math.Abs(mark[4]), Math.Abs(mark[5])));
+                double pos = Math.Max(Math.Abs(mark[0]), Math.Max(Math.Abs(mark[1]), Math.Abs(mark[2])));
+                if (tilt > TiltZeroAcceptable || pos > 1)
+                {
+                    return Fail(T($"비전 TX, TY, TZ 영점이 {TiltZeroMaxIterations} 회 안에 들어오지 않았습니다 (남은 각도 {tilt:0.000}', 위치 {pos:0.000} µm)",
+                        $"Vision TX, TY, TZ zero not reached in {TiltZeroMaxIterations} iterations (remaining {tilt:0.000}', {pos:0.000} um)"));
+                }
+                _log.Add(T($"비전 TX, TY, TZ 영점이 {TiltZeroTolerance}' 안으로 들어오지 않았습니다 (남은 값은 측정값에서 빼고 진행)",
+                    $"Vision TX, TY, TZ zero did not converge within {TiltZeroTolerance}' (continuing; the remainder is subtracted)"));
+            }
+
+            // 프로브 영점을 이 자리로 옮긴다. pZ 보정의 CSHorgProbe 는 이전 영점 기준이므로 옮긴 양을 기억한다.
+            double[] before = Probe.ReadCorrected();
+            if (!Ok(Track(before != null, Probe.LastError)))
+            {
+                return false;
+            }
+            double[] g = before.Select((value, i) => value * ProbeTiltCorrection.Signs[i]).ToArray();
+            double[] shift = { g[0], g[1], (g[5] + g[6]) / 2 };
+            if (!Ok(Track(Probe.ZeroAll(), Probe.LastError)))
+            {
+                return false;
+            }
+            for (int k = 0; k < 3; k++)
+            {
+                _csOrgProbeShift[k] += shift[k];
+            }
+            _hexBase = hex;
+            _csOrgStage = stage;
+            _csOrgTilt = new[] { mark[3], mark[4], mark[5] };
+            _log.Add(string.Format(CultureInfo.InvariantCulture,
+                T("비전 영점 자세 ({0}): 헥사포드 TX {1:0.0000}, TY {2:0.0000}, TZ {3:0.0000} arcmin / 스테이지 X {4:0.000}, Y {5:0.000}, Z {6:0.000} µm / 남은 비전 TX {7:0.0000}, TY {8:0.0000}, TZ {9:0.0000} arcmin (프로브 영점)",
+                  "Vision zero pose ({0}): hexapod TX {1:0.0000}, TY {2:0.0000}, TZ {3:0.0000} arcmin / stage X {4:0.000}, Y {5:0.000}, Z {6:0.000} um / remaining vision TX {7:0.0000}, TY {8:0.0000}, TZ {9:0.0000} arcmin (probes zeroed)"),
+                target, hex[0], hex[1], hex[2], stage[0], stage[1], stage[2], mark[3], mark[4], mark[5]));
+            SaveMeasureCondition();
+            return true;
+        }
+
+        // 응답 행렬: 지금 자세(헥사포드 0, 스캔 좌표계)에서 헥사포드 TX, TY, TZ 를 하나씩 +5 arcmin 움직였을 때의 비전 TX, TY, TZ 변화.
+        // 반환 = 역행렬 (비전 각도 → 헥사포드 이동량). 끝나면 헥사포드 0.
+        private async Task<double[,]> MeasureTiltResponseAsync(string target)
+        {
+            double[] m0 = await MarkAsync();
+            if (m0 == null)
+            {
+                return null;
+            }
+            var response = new double[3, 3];
+            for (int k = 0; k < 3; k++)
+            {
+                var move = new double[3];
+                move[k] = TiltResponseStep;
+                if (!await HexMoveAsync(move) || !await DelayAsync(600))
+                {
+                    return null;
+                }
+                double[] m = await MarkAsync();
+                if (m == null)
+                {
+                    return null;
+                }
+                for (int r = 0; r < 3; r++)
+                {
+                    response[r, k] = (m[3 + r] - m0[3 + r]) / TiltResponseStep;
+                }
+            }
+            if (!await HexMoveAsync(new double[3]))
+            {
+                return null;
+            }
+            string F(int r) => string.Format(CultureInfo.InvariantCulture, "[{0:0.0000} {1:0.0000} {2:0.0000}]", response[r, 0], response[r, 1], response[r, 2]);
+            _log.Add($"Tilt response ({target}, vision TX/TY/TZ per hexapod TX/TY/TZ): {F(0)} {F(1)} {F(2)}");
+            double[,] inverse = MeasureMath.Inverse3(response, TiltResponseMinDet);
+            if (inverse == null)
+            {
+                Fail(T("응답 행렬의 역행렬을 구할 수 없습니다 (비전 각도가 헥사포드 이동에 반응하지 않음)",
+                    "Cannot invert the response matrix (vision angles do not respond to hexapod moves)"));
+            }
+            return inverse;
         }
 
         // 참고 프로젝트 FindFidorg: TX 회전(TX 피벗)으로 Y, TY 회전(TY 피벗)으로 X 를 4 회 평균. Z = 0.
@@ -934,6 +1148,7 @@ namespace ValidationStage.Devices
                     return null;
                 }
                 var points = new double[targetsDeg.Length, 3];
+                var marks = new double[targetsDeg.Length][];
                 for (int i = 0; i < targetsDeg.Length; i++)
                 {
                     if (!await HexMoveAxisAsync(axis, targetsDeg[i] * 60) || !await DelayAsync(400))
@@ -945,6 +1160,7 @@ namespace ValidationStage.Devices
                     {
                         return null;
                     }
+                    marks[i] = mark;
                     points[i, 0] = mark[0];
                     points[i, 1] = mark[1];
                     points[i, 2] = mark[2];
@@ -953,7 +1169,24 @@ namespace ValidationStage.Devices
                 {
                     return null;
                 }
-                double[] circle = MeasureMath.PseudoCircle(points, out _);
+                double[] circle;
+                if (_prismPivotMethod == PrismPivotMethod.KnownAngle)
+                {
+                    // 가운데 점(0°) 기준 회전량 = 비전 TX, TY, TZ 변화
+                    int mid = targetsDeg.Length / 2;
+                    double[][] xyz = marks.Select(m => new[] { m[0], m[1], m[2] }).ToArray();
+                    double[][] rotations = marks.Select(m => new[] { m[3] - marks[mid][3], m[4] - marks[mid][4], m[5] - marks[mid][5] }
+                        .Select(v => v * MeasureMath.MinToRad).ToArray()).ToArray();
+                    circle = MeasureMath.RotationCenter3D(xyz, rotations, mid, MeasureMath.VisionRotationSign, out double residual);
+                    // 확인용: 반대 부호의 잔차. 반경이 클 때 이쪽이 훨씬 작으면 VisionRotationSign 이 틀린 것이다.
+                    MeasureMath.RotationCenter3D(xyz, rotations, mid, -MeasureMath.VisionRotationSign, out double otherResidual);
+                    _log.Add(string.Format(CultureInfo.InvariantCulture, "{0} pivot itr {1}: known-angle residual {2:0.000} um (opposite sign {3:0.000} um)",
+                        name, itr, residual, otherResidual));
+                }
+                else
+                {
+                    circle = MeasureMath.PseudoCircle(points, out _);
+                }
                 double h = -circle[0], k = -circle[1], l = -circle[2];
                 double err = Math.Sqrt(h * h + k * k + l * l);
                 ReportMeasure(MeasureStep.FindPrismPivot, name, itr, PrismPivotMaxIterations);
@@ -985,11 +1218,13 @@ namespace ValidationStage.Devices
             double stroke = ScanStroke[index];
             double step = ScanStep[index];
             bool linear = index < 3;
+            // 피벗은 헥사포드 0 에서 바꾸고, 그 다음 기준 자세(_hexBase, Subtract 방식이면 0)로 간다
             if (!await StageMoveAsync(_csOrgStage) || !await HexMoveAsync(new double[3])
-                || !SetPivotPose(linear ? new double[3] : _pivots[index - 3], 0) || !await DelayAsync(400))
+                || !SetPivotPose(linear ? new double[3] : _pivots[index - 3], 0) || !await HexMoveAsync(_hexBase) || !await DelayAsync(400))
             {
                 return null;
             }
+            double baseAngle = linear ? 0 : _hexBase[index - 3];
             var positions = Positions(stroke, step);
             var rows = new List<ScanRow>();
             ReportMeasure(MeasureStep.Scanning, axis.ToString(), 0, positions.Count);
@@ -1022,14 +1257,14 @@ namespace ValidationStage.Devices
             {
                 foreach (double backlash in new double[] { 15, 10, 5 })
                 {
-                    if (!await HexMoveAxisAsync(axis, -(stroke + backlash)))
+                    if (!await HexMoveAxisAsync(axis, baseAngle - (stroke + backlash)))
                     {
                         return null;
                     }
                 }
                 for (int i = 0; i < positions.Count; i++)
                 {
-                    if (!await HexMoveAxisAsync(axis, positions[i]) || !await DelayAsync(400) || !await MeasureRowsAsync(rows, ScanFrames))
+                    if (!await HexMoveAxisAsync(axis, baseAngle + positions[i]) || !await DelayAsync(400) || !await MeasureRowsAsync(rows, ScanFrames))
                     {
                         return null;
                     }
@@ -1160,7 +1395,8 @@ namespace ValidationStage.Devices
         {
             MeasureMath.ProbeAngles(g, out double txRad, out double tyRad, out double tzMin);
             double pz = (g[5] + g[6]) / 2;
-            double compZ = MeasureMath.ProbeZCompensation(g[0], g[1], pz, txRad, tyRad, _csOrgProbe, _fidOrg);
+            double[] csOrgProbe = _csOrgProbe?.Select((v, i) => v - _csOrgProbeShift[i]).ToArray();
+            double compZ = MeasureMath.ProbeZCompensation(g[0], g[1], pz, txRad, tyRad, csOrgProbe, _fidOrg);
             return new[] { g[0], g[1], compZ, txRad * MeasureMath.RadToMin, tyRad * MeasureMath.RadToMin, tzMin };
         }
 
@@ -1363,6 +1599,13 @@ namespace ValidationStage.Devices
             if (_fidOrg != null)
             {
                 lines.Add("FidOrg=" + JoinValues(_fidOrg));
+            }
+            if (_tiltZeroMode != TiltZeroMode.Subtract)
+            {
+                // 참고용 (읽지 않음): 비전 TX~TZ = 0 자세와 그때 옮긴 프로브 영점
+                lines.Add("TiltZeroMode=" + _tiltZeroMode);
+                lines.Add("HexBase=" + JoinValues(_hexBase));
+                lines.Add("ProbeZeroShift=" + JoinValues(_csOrgProbeShift));
             }
             WriteSettings(MeasureConditionFile, lines);
             _measureFiles?.Add(MeasureConditionFile);

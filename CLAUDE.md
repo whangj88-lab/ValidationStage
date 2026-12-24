@@ -593,6 +593,18 @@ reuses the system-init banner/UI lock. User decisions (don't re-litigate):
   if an abort leaves the hexapod tilted it is restored at the next run's start. `IsSystemInitialized` is kept across a run (its probe zero/pivot
   changes are part of the sequence) once the pose is restored. A's Fid Org defect (mNumRepeatInSweep left at 100 → phi 0) can't happen here.
 - The vendor manual (docx) is updated only after hardware verification (user).
+- **Temporary options for hardware comparison (2026-12-24, user: two combos in the Scan row, to be removed before shipping; not in README):**
+  why: B's TY scan differed from A because 16's offset-dependent terms (`0.96·TY·psi` etc.) use the vision's stored zero; pressing 16's
+  [Set Master Tilt] fixed it, but B may not add a zero-set protocol to 16. `ScanTiltZeroMode`: `Subtract` (default, old) / `Direct` (1:1,
+  hexapod −= vision angle) / `ResponseMatrix` (measure vision response to +5' per hexapod axis, use its inverse). Non-Subtract: after
+  CSHorg, `FindTiltZeroAsync` switches to the **scan's own pivot** (and the 45° CS for P45/PTX) at hexapod 0, then iterates hexapod
+  (vision TX~TZ < 0.05') + stage (vision X~Z < 0.1 µm) together, zeroes the probes there (always, also P45/PTX without Probe Reset) and
+  scans at base + angle (`_hexBase`). The pivot matters: reaching ~37' with pivot 0 instead of the mark's pivot moves the mark ~150 µm.
+  pZ compensation keeps the saved `CSHorgProbe` and subtracts the probe-zero shift (`_csOrgProbeShift`). Pivot finding stays at hexapod 0.
+  `PrismPivotCalculation`: `CircleFit` (A's `PseudoCircle`) / `KnownAngle` (`MeasureMath.RotationCenter3D`, rotation from the vision
+  TX~TZ change, sign `VisionRotationSign` = −1 derived from FindPivot's plane mapping and checked against `RotationCenter2D`). Simulation
+  (±2.8°, 0.1 µm XY noise): CircleFit's centre error ≈ the radius itself (the 5.6° arc is nearly straight) - the likely cause of the
+  frequent PTX pivot divergence; KnownAngle 1.5-3.6 µm median. Not run on hardware.
 
 ### Vision correction (sample, added 2026-10-12; the TCP client moved into the DLL as `Vision` on 2026-12-23)
 

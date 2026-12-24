@@ -86,6 +86,8 @@ namespace ValidationStage
             _visionHostBox.Text = _system.VisionHost;
             _pivotCombo.SelectedIndex = 0;
             _scanAxisCombo.SelectedIndex = 0;
+            _tiltZeroCombo.SelectedIndex = (int)_system.ScanTiltZeroMode;
+            _prismPivotCombo.SelectedIndex = (int)_system.PrismPivotCalculation;
             UpdateMeasureInfo();
             UpdateProbeButtons();
 
@@ -887,7 +889,23 @@ namespace ValidationStage
             {
                 return;
             }
-            await RunMeasureAsync($"Scan ({_scanAxisCombo.Text}{(probeReset ? ", Probe Reset" : "")})", () => _system.ScanAsync(axis, probeReset));
+            string mode = _tiltZeroCombo.SelectedIndex > 0 ? ", 각도 영점 " + _tiltZeroCombo.Text : "";
+            await RunMeasureAsync($"Scan ({_scanAxisCombo.Text}{(probeReset ? ", Probe Reset" : "")}{mode})", () => _system.ScanAsync(axis, probeReset));
+        }
+
+        /// <summary>
+        /// [각도 영점] (장비 확인용 임시 옵션): Scan 의 비전 TX, TY, TZ 영점 방식 (DLL: <see cref="ValidationSystem.ScanTiltZeroMode"/>).
+        /// 기존 (빼기) = 헥사포드 0 에서 잰 값을 뺀다, 1:1 보정 / 응답 행렬 = 비전 TX~TZ = 0 자세를 찾아 그 자세 기준으로 스캔한다.
+        /// </summary>
+        private void TiltZeroCombo_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            _system.ScanTiltZeroMode = (TiltZeroMode)_tiltZeroCombo.SelectedIndex;
+        }
+
+        /// <summary>[프리즘 피벗] (장비 확인용 임시 옵션): P45/PTX 피벗 회전 중심 계산 방식 (DLL: <see cref="ValidationSystem.PrismPivotCalculation"/>).</summary>
+        private void PrismPivotCombo_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            _system.PrismPivotCalculation = (PrismPivotMethod)_prismPivotCombo.SelectedIndex;
         }
 
         // 네 장비가 모두 연결되어 있고 전체 시스템 초기화가 되어 있어야 한다 (DLL 도 확인하지만, 확인 창 전에 먼저 알린다).
@@ -957,6 +975,7 @@ namespace ValidationStage
                 case MeasureStep.FindFidOrg: return "Fid Org 찾기" + target + count;
                 case MeasureStep.FindPrismPivot: return $"{target.Trim()} 프리즘 피벗 찾기" + count;
                 case MeasureStep.Scanning: return $"{target.Trim()} 스캔" + count;
+                case MeasureStep.FindTiltZero: return $"{target.Trim()} 비전 각도 영점 찾기" + count;
                 case MeasureStep.Returning: return "원위치 복귀";
                 default: return "시작/종료 중";
             }

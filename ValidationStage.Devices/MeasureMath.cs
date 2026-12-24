@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace ValidationStage.Devices
@@ -277,6 +278,130 @@ namespace ValidationStage.Devices
                 }
             }
             return Normalize(new[] { v[0, min], v[1, min], v[2, min] });
+        }
+
+        // 회전 각도를 아는 3차원 회전 중심 (프리즘 피벗 '각도 사용' 방식, 원 맞춤 PseudoCircle 대신).
+        // points[j] = 마크 위치, rotations[j] = points[refIndex] 대비 회전 벡터 (rad, 비전 TX, TY, TZ 변화).
+        // p_j − C = R_j (p_ref − C) → (I − R_j) C = p_j − R_j p_ref 를 최소제곱으로 풀고 (RotationCenter2D 와 같은 모델),
+        // 축 방향 성분은 정해지지 않으므로 (C − p_ref)·축 = 0 (원 중심 = 기준점에서 축에 내린 수선의 발) 을 함께 푼다.
+        // 위치 회전 = 회전 벡터 × sign. 비전 각도는 sign = −1 (VisionRotationSign, FindPivot 의 평면 대응에서 유도).
+        // 반환: 중심 X, Y, Z 와 반경 (PseudoCircle 과 같은 형식). residual = 식의 RMS 잔차 (입력 위치 단위).
+        public static double[] RotationCenter3D(double[][] points, double[][] rotations, int refIndex, int sign, out double residual)
+        {
+            double[] axis = Normalize(rotations.OrderByDescending(Norm).First());
+            var m = new double[3, 3];
+            var b = new double[3];
+            // (C − p_ref)·축 = 0
+            double ap = Dot(axis, points[refIndex]);
+            for (int r = 0; r < 3; r++)
+            {
+                for (int c = 0; c < 3; c++)
+                {
+                    m[r, c] += axis[r] * axis[c];
+                }
+                b[r] += axis[r] * ap;
+            }
+            var rows = new List<Tuple<double[,], double[]>>();
+            for (int j = 0; j < points.Length; j++)
+            {
+                if (j == refIndex)
+                {
+                    continue;
+                }
+                double[,] rot = RotationMatrix(Scale(rotations[j], sign));
+                double[] rp = MatVec(rot, points[refIndex]);
+                var a = new double[3, 3];
+                var y = new double[3];
+                for (int r = 0; r < 3; r++)
+                {
+                    for (int c = 0; c < 3; c++)
+                    {
+                        a[r, c] = (r == c ? 1 : 0) - rot[r, c];
+                    }
+                    y[r] = points[j][r] - rp[r];
+                }
+                rows.Add(Tuple.Create(a, y));
+                for (int r = 0; r < 3; r++)
+                {
+                    for (int c = 0; c < 3; c++)
+                    {
+                        for (int k = 0; k < 3; k++)
+                        {
+                            m[r, c] += a[k, r] * a[k, c];
+                        }
+                    }
+                    for (int k = 0; k < 3; k++)
+                    {
+                        b[r] += a[k, r] * y[k];
+                    }
+                }
+            }
+            double[] center = Solve3(m, b);
+            double sum = 0;
+            foreach (var row in rows)
+            {
+                double[] ac = MatVec(row.Item1, center);
+                double[] e = Sub(ac, row.Item2);
+                sum += Dot(e, e);
+            }
+            residual = Math.Sqrt(sum / (3.0 * rows.Count));
+            double radius = Norm(Sub(center, points[refIndex]));
+            return new[] { center[0], center[1], center[2], radius };
+        }
+
+        // 비전 TX, TY, TZ 변화 (회전 벡터로 볼 때) 와 비전 X, Y, Z 위치 회전의 부호 관계.
+        // FindPivot 의 평면 대응 TX: (Y, −Z), TY: (−X, −Z), TZ: (−X, Y) 와 RotationCenter2D (평면에서 +각도 = 반시계) 에서:
+        // TX +θ → Y 가 −Z 쪽으로 = X 축 오른손 회전 −θ, TY +θ → X 가 Z 쪽으로 = Y 축 −θ, TZ +θ → X 가 −Y 쪽으로 = Z 축 −θ. 세 축 모두 −1.
+        public const int VisionRotationSign = -1;
+
+        // 3x3 역행렬 (행렬식 절댓값이 minDet 보다 작으면 null)
+        public static double[,] Inverse3(double[,] m, double minDet)
+        {
+            double det = m[0, 0] * (m[1, 1] * m[2, 2] - m[1, 2] * m[2, 1])
+                - m[0, 1] * (m[1, 0] * m[2, 2] - m[1, 2] * m[2, 0])
+                + m[0, 2] * (m[1, 0] * m[2, 1] - m[1, 1] * m[2, 0]);
+            if (double.IsNaN(det) || Math.Abs(det) < minDet)
+            {
+                return null;
+            }
+            var inv = new double[3, 3];
+            for (int r = 0; r < 3; r++)
+            {
+                for (int c = 0; c < 3; c++)
+                {
+                    // 여인수 (c, r) / det
+                    int r1 = (c + 1) % 3, r2 = (c + 2) % 3, c1 = (r + 1) % 3, c2 = (r + 2) % 3;
+                    inv[r, c] = (m[r1, c1] * m[r2, c2] - m[r1, c2] * m[r2, c1]) / det;
+                }
+            }
+            return inv;
+        }
+
+        public static double[] MatVec(double[,] m, double[] v)
+        {
+            return new[]
+            {
+                m[0, 0] * v[0] + m[0, 1] * v[1] + m[0, 2] * v[2],
+                m[1, 0] * v[0] + m[1, 1] * v[1] + m[1, 2] * v[2],
+                m[2, 0] * v[0] + m[2, 1] * v[1] + m[2, 2] * v[2]
+            };
+        }
+
+        // 회전 벡터 (rad) → 회전 행렬 (로드리게스)
+        private static double[,] RotationMatrix(double[] w)
+        {
+            double t = Norm(w);
+            var m = new double[3, 3] { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
+            if (t < 1e-15)
+            {
+                return m;
+            }
+            double[] k = Scale(w, 1 / t);
+            double c = Math.Cos(t), s = Math.Sin(t), v = 1 - c;
+            m[0, 0] = c + k[0] * k[0] * v;        m[0, 1] = k[0] * k[1] * v - k[2] * s; m[0, 2] = k[0] * k[2] * v + k[1] * s;
+            m[1, 0] = k[1] * k[0] * v + k[2] * s; m[1, 1] = c + k[1] * k[1] * v;        m[1, 2] = k[1] * k[2] * v - k[0] * s;
+            m[2, 0] = k[2] * k[0] * v - k[1] * s; m[2, 1] = k[2] * k[1] * v + k[0] * s; m[2, 2] = c + k[2] * k[2] * v;
+            return m;
         }
 
         // 3x3 연립방정식 (부분 피벗 가우스 소거)
