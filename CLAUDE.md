@@ -523,7 +523,8 @@ incl. `JogStop`); a move/home whose axes got a stop while waiting returns false 
 the machine offset NaN). `StopAllAsync`/`EmergencyStopAllAsync` also set `_systemInitStopRequested`, checked after
 every step and inside the settle delays (`SystemInitDelayAsync`) → `SystemInitAborted = true`, false. Public polling
 state: `IsSystemInitRunning`, `CurrentSystemInitStep` (`SystemInitStep` enum in Common.cs); re-entry is refused.
-Sample: while running, `LockUiForSystemInit` disables every control except [전체 정지 (비상)] and the log box (restores
+Sample: while running, `LockUiForSystemInit` disables every control except [전체 정지 (비상)], [전체 정지] (added 2026-12-24, user:
+the decelerating stop should work during a Scan too; the DLL already aborted on `StopAllAsync`) and the log box (restores
 the saved Enabled states after); `_systemInitBanner` (Dock Top label under `_speedPanel`, hidden by default) shows
 orange "초기화 중 + step + elapsed", then green done / red aborted/failed (click to close) + a MessageBox; closing the
 form is refused while running. Hexapod: only `MoveHexapodToZeroAsync` (TX,TY,TZ → 0 in the active CS). **The hexapod "save current
@@ -598,13 +599,20 @@ reuses the system-init banner/UI lock. User decisions (don't re-litigate):
   [Set Master Tilt] fixed it, but B may not add a zero-set protocol to 16. `ScanTiltZeroMode`: `Subtract` (default, old) / `Direct` (1:1,
   hexapod −= vision angle) / `ResponseMatrix` (measure vision response to +5' per hexapod axis, use its inverse). Non-Subtract: after
   CSHorg, `FindTiltZeroAsync` switches to the **scan's own pivot** (and the 45° CS for P45/PTX) at hexapod 0, then iterates hexapod
-  (vision TX~TZ < 0.05') + stage (vision X~Z < 0.1 µm) together, zeroes the probes there (always, also P45/PTX without Probe Reset) and
+  (vision TX~TZ < 0.05') + stage (vision X~Z < 0.1 µm) together (once the angles are in, the hexapod is held and only the stage is
+  corrected; re-corrected if the angles drift past 0.2'; 15 iterations - first hardware runs needed all 10), zeroes the probes there (always, also P45/PTX without Probe Reset) and
   scans at base + angle (`_hexBase`). The pivot matters: reaching ~37' with pivot 0 instead of the mark's pivot moves the mark ~150 µm.
   pZ compensation keeps the saved `CSHorgProbe` and subtracts the probe-zero shift (`_csOrgProbeShift`). Pivot finding stays at hexapod 0.
   `PrismPivotCalculation`: `CircleFit` (A's `PseudoCircle`) / `KnownAngle` (`MeasureMath.RotationCenter3D`, rotation from the vision
   TX~TZ change, sign `VisionRotationSign` = −1 derived from FindPivot's plane mapping and checked against `RotationCenter2D`). Simulation
   (±2.8°, 0.1 µm XY noise): CircleFit's centre error ≈ the radius itself (the 5.6° arc is nearly straight) - the likely cause of the
   frequent PTX pivot divergence; KnownAngle 1.5-3.6 µm median. Not run on hardware.
+- **Temporary pivot-method comparison (2026-12-26, user: data to show a senior developer which prism pivot method is more accurate; delete after the
+  decision):** [피벗 방식 비교] in the Scan row (axis from the pivot combo: P45/PTX/전체) → `ComparePrismPivotMethodsAsync`. Test 1: 5 searches per method,
+  alternating, same start pivot, then a ±3° sweep measuring how far the mark really moves (uses neither method). Test 2: pivot X deliberately off by
+  0/50/100/200/300 µm, both methods on the same 5 points. Saved pivots untouched. Output `C:\ValidationStage\Result\PivotCompare\PivotCompare_*_Summary.csv` /
+  `_Raw.csv` (also on abort). To delete: `ValidationSystem.PivotCompare.cs`, `F_Main.PivotCompare.cs`, both csproj entries, the `_pivotCompareObserver` line in
+  `FindPrismPivotAsync`, `InitPivotCompare()` in F_Main (grep `PivotCompare`). The package script doesn't exclude it. Calculation/csv checked with simulated data only.
 
 ### Vision correction (sample, added 2026-10-12; the TCP client moved into the DLL as `Vision` on 2026-12-23)
 

@@ -88,6 +88,7 @@ namespace ValidationStage
             _scanAxisCombo.SelectedIndex = 0;
             _tiltZeroCombo.SelectedIndex = (int)_system.ScanTiltZeroMode;
             _prismPivotCombo.SelectedIndex = (int)_system.PrismPivotCalculation;
+            InitPivotCompare();   // [임시] 피벗 방식 비교 버튼 (F_Main.PivotCompare.cs)
             UpdateMeasureInfo();
             UpdateProbeButtons();
 
@@ -794,7 +795,7 @@ namespace ValidationStage
             }
         }
 
-        /// <summary>[전체 정지 (비상)] 와 로그창(스크롤용)만 남기고 화면의 모든 입력을 막는다.</summary>
+        /// <summary>[전체 정지], [전체 정지 (비상)] 와 로그창(스크롤용)만 남기고 화면의 모든 입력을 막는다.</summary>
         private void LockUiForSystemInit()
         {
             _systemInitStopPressed = false;
@@ -806,13 +807,13 @@ namespace ValidationStage
         {
             foreach (Control control in parent.Controls)
             {
-                if (control == _stopAllButton || control == _logBox || control == _systemInitBanner)
+                if (control == _stopAllButton || control == _stopAllNormalButton || control == _logBox || control == _systemInitBanner)
                 {
                     continue;
                 }
-                if (control.Contains(_stopAllButton))
+                if (control.Contains(_stopAllButton) || control.Contains(_stopAllNormalButton))
                 {
-                    LockChildren(control);   // 비상 정지 버튼이 든 패널은 패널 자체는 두고 안쪽만 막는다
+                    LockChildren(control);   // 정지 버튼이 든 패널은 패널 자체는 두고 안쪽만 막는다
                     continue;
                 }
                 _systemInitLocked[control] = control.Enabled;
@@ -1052,6 +1053,12 @@ namespace ValidationStage
         // 전체 정지는 연결된 장비만 멈추면 되므로, 둘 다 연결 안 됐을 때만 알린다 (비상 정지는 확인 전에 먼저 보낸다).
         private async void StopAllNormalButton_Click(object sender, EventArgs e)
         {
+            if (_system.IsSystemInitRunning || _system.IsMeasureRunning)
+            {
+                _systemInitStopPressed = true;   // 감속 정지로도 DLL 이 초기화 / Pivot 찾기 / Scan 을 중단한다
+                UpdateSystemInitBanner();
+                UpdateMeasureBanner();
+            }
             if (!RequireAnyMotionConnected())
             {
                 return;

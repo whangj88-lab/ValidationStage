@@ -177,7 +177,8 @@ namespace ValidationStage.Devices
         private const int FidOrgIterations = 4;
         private const double TiltZeroTolerance = 0.05;    // arcmin
         private const double TiltZeroAcceptable = 1.0;    // arcmin: 반복 안에 수렴하지 못해도 이 안이면 경고 후 진행 (X, Y, Z 는 1 µm)
-        private const int TiltZeroMaxIterations = 10;
+        private const int TiltZeroMaxIterations = 15;
+        private const double TiltZeroHoldLimit = 0.2;     // arcmin: 헥사포드 고정 후 비전 각도가 이보다 벗어나면 다시 보정
         private const double TiltResponseStep = 5;        // arcmin
         private const double TiltResponseMinDet = 0.05;   // 응답 행렬식 (정상이면 약 ±1)
 
@@ -812,6 +813,7 @@ namespace ValidationStage.Devices
             double[] mark = null;
             double firstTilt = 0;
             bool converged = false;
+            bool hexHeld = false;   // 각도가 한 번 들어오면 헥사포드는 고정하고 스테이지만 맞춘다 (비전 각도 흔들림을 따라가지 않게)
             for (int itr = 0; itr < TiltZeroMaxIterations; itr++)
             {
                 if (!await HexMoveAsync(hex) || !await StageMoveAsync(stage) || !await DelayAsync(600))
@@ -828,7 +830,19 @@ namespace ValidationStage.Devices
                 _log.Add(string.Format(CultureInfo.InvariantCulture,
                     "Tilt zero ({0}, {1}) itr {2}: hexapod TX {3:0.0000}, TY {4:0.0000}, TZ {5:0.0000} / vision X {6:0.000}, Y {7:0.000}, Z {8:0.000} um, TX {9:0.0000}, TY {10:0.0000}, TZ {11:0.0000} arcmin",
                     target, _tiltZeroMode, itr + 1, hex[0], hex[1], hex[2], mark[0], mark[1], mark[2], mark[3], mark[4], mark[5]));
-                if (Math.Abs(mark[0]) < CSHorgTolerance && Math.Abs(mark[1]) < CSHorgTolerance && Math.Abs(mark[2]) < CSHorgTolerance && tilt < TiltZeroTolerance)
+                if (!hexHeld && tilt < TiltZeroTolerance)
+                {
+                    hexHeld = true;
+                    _log.Add(T($"Tilt zero ({target}): 각도가 들어와 헥사포드를 고정하고 스테이지만 맞춥니다",
+                        $"Tilt zero ({target}): angles in tolerance, holding the hexapod and correcting the stage only"));
+                }
+                else if (hexHeld && tilt > TiltZeroHoldLimit)
+                {
+                    hexHeld = false;
+                    _log.Add(T($"Tilt zero ({target}): 각도가 {TiltZeroHoldLimit}' 를 넘어 헥사포드 보정을 다시 합니다",
+                        $"Tilt zero ({target}): angles exceeded {TiltZeroHoldLimit}', correcting the hexapod again"));
+                }
+                if (hexHeld && Math.Abs(mark[0]) < CSHorgTolerance && Math.Abs(mark[1]) < CSHorgTolerance && Math.Abs(mark[2]) < CSHorgTolerance)
                 {
                     converged = true;
                     break;
@@ -850,7 +864,10 @@ namespace ValidationStage.Devices
                 double[] d = inverse == null ? v : MeasureMath.MatVec(inverse, v);
                 for (int k = 0; k < 3; k++)
                 {
-                    hex[k] -= d[k];
+                    if (!hexHeld)
+                    {
+                        hex[k] -= d[k];
+                    }
                     stage[k] -= mark[k];
                 }
             }
@@ -1192,6 +1209,7 @@ namespace ValidationStage.Devices
                 ReportMeasure(MeasureStep.FindPrismPivot, name, itr, PrismPivotMaxIterations);
                 _log.Add(string.Format(CultureInfo.InvariantCulture, "{0} pivot itr {1}: center {2:0.0}, {3:0.0}, {4:0.0} um, r {5:0.0} um, error {6:0.00} um (pivot {7:0.0}, {8:0.0}, {9:0.0})",
                     name, itr, circle[0], circle[1], circle[2], circle[3], err, pivot[0], pivot[1], pivot[2]));
+                _pivotCompareObserver?.Invoke(itr, pivot, marks, err);   // [임시] 방식 비교 측정 (ValidationSystem.PivotCompare.cs)
                 if (double.IsNaN(err))
                 {
                     Fail(T($"{name} 피벗 계산 실패 (원 맞춤 실패)", $"{name} pivot calculation failed (circle fit)"));

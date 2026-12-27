@@ -25,7 +25,7 @@ namespace ValidationStage
             _probeBtnRow.Controls.SetChildIndex(_probeTiltButton, _probeBtnRow.Controls.GetChildIndex(_probeConnLabel));
 
             _statusTimer.Tick += (s, args) => UpdateProbeTiltBanner();
-            _stopAllButton.Click += (s, args) =>
+            EventHandler stopPressed = (s, args) =>
             {
                 if (_system.IsProbeTiltRunning)
                 {
@@ -33,6 +33,8 @@ namespace ValidationStage
                     UpdateProbeTiltBanner();
                 }
             };
+            _stopAllButton.Click += stopPressed;
+            _stopAllNormalButton.Click += stopPressed;
             _systemInitBanner.Click += (s, args) =>
             {
                 if (_system.IsProbeTiltRunning)

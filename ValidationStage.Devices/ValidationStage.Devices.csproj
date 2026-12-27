@@ -70,6 +70,7 @@
     <Compile Include="ProbeTiltMeasurement.cs" />
     <Compile Include="ValidationSystem.cs" />
     <Compile Include="ValidationSystem.Measure.cs" />
+    <Compile Include="ValidationSystem.PivotCompare.cs" />
     <Compile Include="Vision.cs" />
     <Compile Include="ValidationSystem.ProbeTilt.cs">
       <DependentUpon>ValidationSystem.cs</DependentUpon>
