@@ -618,12 +618,17 @@ reuses the system-init banner/UI lock. User decisions (don't re-litigate):
 - **OQC measurement (2026-12-28, user request, internal only - not in README/manual/API xml):** `ValidationSystem.Oqc.cs` (`RunOqcAsync(params Axis[])`) +
   `F_Main.Oqc.cs` (combo + [OQC 측정] created in `OnShown`; no reference in other sample files; `Build-Package.ps1` drops `*Oqc*` files and throws on leftovers).
   Spec = the user's OQC table: X, Y ±1700, Z ±1400 µm / 10; TX, TY, TZ ±180 arcmin / 1; 10 probe readings per point (50 ms apart), then R_C@10. Same moves as Scan
-  (shared `SweepAxisAsync`), CSHorg + probe zero before each axis, always hexapod 0 (`ScanTiltZeroMode` ignored), rotation axes need saved pivot + Fid Org.
+  (shared `SweepAxisAsync`), CSHorg + probe zero before each axis, always hexapod 0 (`ScanTiltZeroMode` ignored), with any rotation axis the TX, TY, TZ
+  pivots + Fid Org are re-found and saved at the start (`RefreshOqcPivotsAsync`, 2026-12-29).
   User decisions: 산포 = max over points of the 10-reading stdev (n-1; mean also saved), crosstalk = max - min of the per-point means, vision frames without a mark are left
   blank and the run continues (a vision comm error still fails). Output `C:\ValidationStage\Result\OQC`: per axis `_Vision.csv` (Scan columns + Target, Reading) and
   `_Probe.csv` (no vision/error columns, for submission), plus `_Summary.csv` in the table's layout (angles in arcsec); aborted axes are saved as `_INCOMPLETE`.
-  Calculation checked with synthetic data and packaging on a copy; not run on hardware. Removing PivotCompare also removes its `_measurePanel.Height += 24`, which
-  this row still needs.
+  **First hardware run (2026-12-28 16:48, all axes, before the pivot refresh):** used the saved pivots, which no longer matched the mark (off by ~78 µm for TX, ~175 for TY and
+  TZ, from the vision data; TY's looked like the 12-24 value) -> mark Z moved 8 µm on TX, 18 µm on TY. Not explained by the pivot: angle crosstalk TX->TZ 49", TY->TX 52",
+  TZ->TY 31", and the pZ curvature (~2 µm). The pivot refresh itself is not run on hardware yet.
+- **PTX comparison result (hardware, 2026-12-28):** both 5/5 found; mark movement KnownAngle 1.06 µm, CircleFit 2.33 µm (it just accepted the start pivot);
+  CircleFit passed all deliberate 50 µm offsets, KnownAngle none.
+- Removing PivotCompare also removes its `_measurePanel.Height += 24`, which the OQC row still needs.
 
 ### Vision correction (sample, added 2026-10-12; the TCP client moved into the DLL as `Vision` on 2026-12-23)
 

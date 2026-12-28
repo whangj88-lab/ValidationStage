@@ -49,6 +49,7 @@ namespace ValidationStage
             }
             DialogResult answer = MessageBox.Show(
                 $"OQC 측정: {string.Join(", ", axes)}\n\n" +
+                (axes.Any(a => a >= Axis.TX) ? "시작할 때 TX, TY, TZ 피벗과 Fid Org 를 새로 찾아 저장합니다 (저장된 값을 바꿉니다).\n" : "") +
                 "축마다 CSH 원점을 다시 찾은 뒤(프로브 영점 포함), 위치마다 프로브 10회와 비전 10프레임을 잽니다.\n" +
                 "X, Y ±1700 µm / Z ±1400 µm (10 µm 간격), TX, TY, TZ ±180 arcmin (1 arcmin 간격)\n\n" +
                 "실제로는 백래시 제거 때문에 시작 쪽으로 X, Y, Z 는 300 µm, TX, TY, TZ 는 15 arcmin 더 움직입니다 (예: X -2000 µm).\n" +

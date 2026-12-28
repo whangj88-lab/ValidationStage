@@ -552,15 +552,9 @@ namespace ValidationStage.Devices
                 case PivotTarget.TZ: axes.Add(2); break;
                 case PivotTarget.All: axes.AddRange(new[] { 0, 1, 2 }); break;
             }
-            foreach (int axis in axes)
+            if (!await FindAxisPivotsAsync(axes))
             {
-                double[] pivot = await FindPivotAxisAsync(axis);
-                if (pivot == null)
-                {
-                    return false;
-                }
-                _pivots[axis] = pivot;
-                SavePivots();
+                return false;
             }
             if (axes.Count > 0)
             {
@@ -601,6 +595,22 @@ namespace ValidationStage.Devices
                 SavePrismPivots();
             }
             return await ReturnToOriginAsync();
+        }
+
+        // 0 = TX, 1 = TY, 2 = TZ 피벗을 차례로 찾아 저장한다 (CSHorg 를 찾은 뒤에 부른다).
+        private async Task<bool> FindAxisPivotsAsync(IEnumerable<int> axes)
+        {
+            foreach (int axis in axes)
+            {
+                double[] pivot = await FindPivotAxisAsync(axis);
+                if (pivot == null)
+                {
+                    return false;
+                }
+                _pivots[axis] = pivot;
+                SavePivots();
+            }
+            return true;
         }
 
         private async Task<bool> RunScanAsync(ScanAxis axis, bool probeReset)

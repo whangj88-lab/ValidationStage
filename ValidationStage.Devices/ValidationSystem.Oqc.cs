@@ -14,6 +14,7 @@ namespace ValidationStage.Devices
 {
     // Validation Stage OQC 측정 (사내 전용 - README, 메뉴얼, API xml 에 적지 않는다).
     // Scan 과 같은 이동(SweepAxisAsync)으로 OQC 표의 범위/간격을 움직이며, 위치마다 프로브 10 회 → 비전 10 프레임(R_C@10)을 잰다.
+    // 회전축이 있으면 시작할 때 TX, TY, TZ 피벗과 Fid Org 를 새로 찾는다 (예전 피벗이면 회전할 때 마크가 옮겨 가 크로스톡이 커진다).
     // 축마다 CSHorg 를 다시 찾고 프로브 영점을 잡는다. 헥사포드 0 에서 시작한다 (ScanTiltZeroMode 는 쓰지 않음).
     // 산포 = 위치별 10 회 읽은 값의 표준편차 중 최댓값, 크로스톡 = 위치별 10 회 평균의 최대 − 최소.
     public partial class ValidationSystem
@@ -43,30 +44,23 @@ namespace ValidationStage.Devices
             public bool Complete => Points.Count == Total;
         }
 
-        // axes: X ~ TZ. 회전축은 저장된 피벗과 Fid Org 가 있어야 한다. 시작 조건/정지/진행/결과 조회는 ScanAsync 와 같다.
+        // axes: X ~ TZ. 시작 조건/정지/진행/결과 조회는 ScanAsync 와 같다.
         [EditorBrowsable(EditorBrowsableState.Never)]
         public Task<bool> RunOqcAsync(params Axis[] axes)
         {
-            return RunMeasureAsync($"OQC ({string.Join(", ", axes)})", () => CheckOqcPrerequisites(axes), () => RunOqcSequenceAsync(axes));
+            return RunMeasureAsync($"OQC ({string.Join(", ", axes)})", CheckCommonPrerequisites, () => RunOqcSequenceAsync(axes));
         }
 
-        private string CheckOqcPrerequisites(Axis[] axes)
+        // Pivot 찾기 "전체" 에서 P45, PTX 를 뺀 것과 같은 순서. 한 축만 재도 셋 다 찾는다 (Fid Org 는 TX, TY 를, TZ 는 TX, TY 를 쓴다).
+        private async Task<bool> RefreshOqcPivotsAsync()
         {
-            string problem = CheckCommonPrerequisites();
-            if (problem != null)
+            if (!await FindCSHorgAsync(false) || !await FindAxisPivotsAsync(new[] { 0, 1, 2 })
+                || !await FindCSHorgAsync(true) || !await FindFidOrgAsync())
             {
-                return problem;
+                return false;
             }
-            var rotations = axes.Where(a => a >= Axis.TX).ToList();
-            var missing = rotations.Where(a => _pivots[(int)a - 3] == null).ToList();
-            if (missing.Count > 0)
-            {
-                return NeedPivot(string.Join(", ", missing));
-            }
-            // Fid Org 가 없으면 회전에 따른 pZ 변화가 보정되지 않아 Z 크로스톡이 틀린다
-            return rotations.Count > 0 && (_fidOrg == null || _csOrgProbe == null)
-                ? T("저장된 Fid Org 가 없습니다. Pivot 찾기(TX, TY)를 먼저 하세요", "No saved Fid Org. Run pivot finding (TX, TY) first")
-                : null;
+            SaveMeasureCondition();
+            return true;
         }
 
         private async Task<bool> RunOqcSequenceAsync(Axis[] axes)
@@ -76,6 +70,10 @@ namespace ValidationStage.Devices
             try
             {
                 if (!await PrepareAsync())
+                {
+                    return false;
+                }
+                if (axes.Any(a => a >= Axis.TX) && !await RefreshOqcPivotsAsync())
                 {
                     return false;
                 }
