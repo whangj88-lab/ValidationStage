@@ -613,6 +613,17 @@ reuses the system-init banner/UI lock. User decisions (don't re-litigate):
   0/50/100/200/300 µm, both methods on the same 5 points. Saved pivots untouched. Output `C:\ValidationStage\Result\PivotCompare\PivotCompare_*_Summary.csv` /
   `_Raw.csv` (also on abort). To delete: `ValidationSystem.PivotCompare.cs`, `F_Main.PivotCompare.cs`, both csproj entries, the `_pivotCompareObserver` line in
   `FindPrismPivotAsync`, `InitPivotCompare()` in F_Main (grep `PivotCompare`). The package script doesn't exclude it. Calculation/csv checked with simulated data only.
+- **P45 comparison result (hardware, 2026-12-28; PTX not run yet):** KnownAngle 5/5 found, really 10-11 µm off the rotation axis (from commanded angle and mark movement);
+  CircleFit "passed" 4/5 but was really 155-409 µm off, and passed all deliberate 50/100 µm offsets. The csv's "찾은 피벗끼리 가장 먼 거리" includes the harmless along-axis part.
+- **OQC measurement (2026-12-28, user request, internal only - not in README/manual/API xml):** `ValidationSystem.Oqc.cs` (`RunOqcAsync(params Axis[])`) +
+  `F_Main.Oqc.cs` (combo + [OQC 측정] created in `OnShown`; no reference in other sample files; `Build-Package.ps1` drops `*Oqc*` files and throws on leftovers).
+  Spec = the user's OQC table: X, Y ±1700, Z ±1400 µm / 10; TX, TY, TZ ±180 arcmin / 1; 10 probe readings per point (50 ms apart), then R_C@10. Same moves as Scan
+  (shared `SweepAxisAsync`), CSHorg + probe zero before each axis, always hexapod 0 (`ScanTiltZeroMode` ignored), rotation axes need saved pivot + Fid Org.
+  User decisions: 산포 = max over points of the 10-reading stdev (n-1; mean also saved), crosstalk = max - min of the per-point means, vision frames without a mark are left
+  blank and the run continues (a vision comm error still fails). Output `C:\ValidationStage\Result\OQC`: per axis `_Vision.csv` (Scan columns + Target, Reading) and
+  `_Probe.csv` (no vision/error columns, for submission), plus `_Summary.csv` in the table's layout (angles in arcsec); aborted axes are saved as `_INCOMPLETE`.
+  Calculation checked with synthetic data and packaging on a copy; not run on hardware. Removing PivotCompare also removes its `_measurePanel.Height += 24`, which
+  this row still needs.
 
 ### Vision correction (sample, added 2026-10-12; the TCP client moved into the DLL as `Vision` on 2026-12-23)
 

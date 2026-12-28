@@ -1232,43 +1232,47 @@ namespace ValidationStage.Devices
         // 참고 프로젝트 ScanAxis (+ 회전축은 ScanTXTYTZ). 끝나면 CSHorg, 헥사포드 0, 피벗 0.
         private async Task<List<ScanRow>> ScanAxisAsync(Axis axis)
         {
+            var rows = new List<ScanRow>();
+            return await SweepAxisAsync(axis, ScanStroke[(int)axis], ScanStep[(int)axis], axis.ToString(), _ => MeasureRowsAsync(rows, ScanFrames)) ? rows : null;
+        }
+
+        // 한 축을 −stroke 부터 +stroke 까지 움직이며 위치마다 measure(기준에서의 위치)를 부른다. name 은 진행 표시용.
+        private async Task<bool> SweepAxisAsync(Axis axis, double stroke, double step, string name, Func<double, Task<bool>> measure)
+        {
             int index = (int)axis;
-            double stroke = ScanStroke[index];
-            double step = ScanStep[index];
             bool linear = index < 3;
             // 피벗은 헥사포드 0 에서 바꾸고, 그 다음 기준 자세(_hexBase, Subtract 방식이면 0)로 간다
             if (!await StageMoveAsync(_csOrgStage) || !await HexMoveAsync(new double[3])
                 || !SetPivotPose(linear ? new double[3] : _pivots[index - 3], 0) || !await HexMoveAsync(_hexBase) || !await DelayAsync(400))
             {
-                return null;
+                return false;
             }
             double baseAngle = linear ? 0 : _hexBase[index - 3];
             var positions = Positions(stroke, step);
-            var rows = new List<ScanRow>();
-            ReportMeasure(MeasureStep.Scanning, axis.ToString(), 0, positions.Count);
+            ReportMeasure(MeasureStep.Scanning, name, 0, positions.Count);
             if (linear)
             {
                 double org = _csOrgStage[index];
                 if (!await StageMoveAxisAsync(axis, org - stroke))
                 {
-                    return null;
+                    return false;
                 }
                 foreach (double backlash in new double[] { 300, 200, 100 })
                 {
                     if (!await StageMoveAxisAsync(axis, org - (stroke + backlash)) || !await DelayAsync(100))
                     {
-                        return null;
+                        return false;
                     }
                 }
                 for (int i = 0; i < positions.Count; i++)
                 {
                     double pos = org + positions[i];
                     if (!await StageMoveAxisAsync(axis, pos + ScanUnwindUm) || !await StageMoveAxisAsync(axis, pos)
-                        || !await DelayAsync((axis == Axis.Z ? 300 : 200) + 100) || !await MeasureRowsAsync(rows, ScanFrames))
+                        || !await DelayAsync((axis == Axis.Z ? 300 : 200) + 100) || !await measure(positions[i]))
                     {
-                        return null;
+                        return false;
                     }
-                    ReportMeasure(MeasureStep.Scanning, axis.ToString(), i + 1, positions.Count);
+                    ReportMeasure(MeasureStep.Scanning, name, i + 1, positions.Count);
                 }
             }
             else
@@ -1277,19 +1281,19 @@ namespace ValidationStage.Devices
                 {
                     if (!await HexMoveAxisAsync(axis, baseAngle - (stroke + backlash)))
                     {
-                        return null;
+                        return false;
                     }
                 }
                 for (int i = 0; i < positions.Count; i++)
                 {
-                    if (!await HexMoveAxisAsync(axis, baseAngle + positions[i]) || !await DelayAsync(400) || !await MeasureRowsAsync(rows, ScanFrames))
+                    if (!await HexMoveAxisAsync(axis, baseAngle + positions[i]) || !await DelayAsync(400) || !await measure(positions[i]))
                     {
-                        return null;
+                        return false;
                     }
-                    ReportMeasure(MeasureStep.Scanning, axis.ToString(), i + 1, positions.Count);
+                    ReportMeasure(MeasureStep.Scanning, name, i + 1, positions.Count);
                 }
             }
-            return await ReturnToOriginAsync() ? rows : null;
+            return await ReturnToOriginAsync();
         }
 
         private async Task<bool> ReturnToOriginAsync()
