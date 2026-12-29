@@ -1225,7 +1225,7 @@ namespace ValidationStage.Devices
                     Fail(T($"{name} 피벗 계산 실패 (원 맞춤 실패)", $"{name} pivot calculation failed (circle fit)"));
                     return null;
                 }
-                if (err < PrismPivotTolerance)
+                if (err < (_prismPivotMethod == PrismPivotMethod.KnownAngle ? 5 : PrismPivotTolerance))
                 {
                     _log.Add(string.Format(CultureInfo.InvariantCulture, T("{0} 피벗: {1:0.000}, {2:0.000}, {3:0.000} µm", "{0} pivot: {1:0.000}, {2:0.000}, {3:0.000} um"),
                         name, pivot[0], pivot[1], pivot[2]));
