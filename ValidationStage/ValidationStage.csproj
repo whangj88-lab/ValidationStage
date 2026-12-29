@@ -106,6 +106,10 @@
       <DependentUpon>F_Main.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="F_Main.OqcProbeRecord.cs">
+      <DependentUpon>F_Main.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="F_Main.PivotCompare.cs">
       <DependentUpon>F_Main.cs</DependentUpon>
       <SubType>Form</SubType>

@@ -31,7 +31,7 @@ namespace ValidationStage
                 UseVisualStyleBackColor = true
             };
             button.Click += OqcButton_Click;
-            foreach (Control control in new Control[] { _oqcAxisCombo, button })
+            foreach (Control control in new Control[] { _oqcAxisCombo, button, CreateOqcProbeRecordButton() })
             {
                 _measurePanel.Controls.Add(control);
                 _measurePanel.Controls.SetChildIndex(control, _measurePanel.Controls.GetChildIndex(_measureInfoLabel));

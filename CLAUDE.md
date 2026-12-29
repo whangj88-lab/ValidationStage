@@ -628,6 +628,10 @@ reuses the system-init banner/UI lock. User decisions (don't re-litigate):
   TZ->TY 31", and the pZ curvature (~2 µm). The pivot refresh itself is not run on hardware yet.
 - **PTX comparison result (hardware, 2026-12-28):** both 5/5 found; mark movement KnownAngle 1.06 µm, CircleFit 2.33 µm (it just accepted the start pivot);
   CircleFit passed all deliberate 50 µm offsets, KnownAngle none.
+- **Probe recording at rest (2026-12-29, user request, test only, internal only):** `ValidationSystem.OqcProbeRecord.cs` (`RecordProbesAtRestAsync`) + `F_Main.OqcProbeRecord.cs`
+  ([정지 프로브 기록], added by `F_Main.Oqc.cs`; the "Oqc" in the names keeps it out of the vendor package). Moves nothing, needs only the probe connected: 3 min, every 100 ms, 7 probes
+  (zeroed, before tilt correction) + pTX/pTY/pTZ (arcsec) -> `ProbeRecord_*_Raw.csv` / `_Summary.csv` (stdev, max - min, strongest period) in the OQC folder. Why: the 12-28 OQC data shows pTZ
+  oscillating with a ~14 s period (~1.2" wide) whatever axis moves, cause unknown. Calculation checked with synthetic data; not run on hardware.
 - Removing PivotCompare also removes its `_measurePanel.Height += 24`, which the OQC row still needs.
 
 ### Vision correction (sample, added 2026-10-12; the TCP client moved into the DLL as `Vision` on 2026-12-23)

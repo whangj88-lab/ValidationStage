@@ -71,6 +71,7 @@
     <Compile Include="ValidationSystem.cs" />
     <Compile Include="ValidationSystem.Measure.cs" />
     <Compile Include="ValidationSystem.Oqc.cs" />
+    <Compile Include="ValidationSystem.OqcProbeRecord.cs" />
     <Compile Include="ValidationSystem.PivotCompare.cs" />
     <Compile Include="Vision.cs" />
     <Compile Include="ValidationSystem.ProbeTilt.cs">
