@@ -592,7 +592,8 @@ reuses the system-init banner/UI lock. User decisions (don't re-litigate):
   `Hexapod.SetTiltedPose` (KEN ZERO/KSD/KLN/KEN like SetPivot; U = −45° for the prism CS = A's MotorSetHCS(45·60)); after each change it
   checks TX/TY/TZ still read ≈ 0 (A relies on it; unverified on B's hexapod). The pose from before the run is restored at the end (A resets to 0);
   if an abort leaves the hexapod tilted it is restored at the next run's start. `IsSystemInitialized` is kept across a run (its probe zero/pivot
-  changes are part of the sequence) once the pose is restored. A's Fid Org defect (mNumRepeatInSweep left at 100 → phi 0) can't happen here.
+  changes are part of the sequence) once the pose is restored,
+  or when the run was stopped by a stop command (2026-12-29: a stop leaves the hexapod tilted, and the sample then asked for a system init again). A's Fid Org defect (mNumRepeatInSweep left at 100 → phi 0) can't happen here.
 - The vendor manual (docx) is updated only after hardware verification (user).
 - **Temporary options for hardware comparison (2026-12-24, user: two combos in the Scan row, to be removed before shipping; not in README):**
   why: B's TY scan differed from A because 16's offset-dependent terms (`0.96·TY·psi` etc.) use the vision's stored zero; pressing 16's

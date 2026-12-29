@@ -196,7 +196,6 @@ namespace ValidationStage.Devices
         private TiltZeroMode _tiltZeroMode;           // 실행 시작 때의 ScanTiltZeroMode
         private PrismPivotMethod _prismPivotMethod;   // 실행 시작 때의 PrismPivotCalculation
         private double[] _savedTiltedPose;         // 시작 전 TILTEDCS (mm, deg). 되돌려야 할 값이 남아 있으면 null 이 아님.
-        private bool _initializedBeforePendingPose; // 좌표계를 못 되돌리고 끝난 실행이 시작할 때 초기화 상태였는지
 
         private volatile bool _measureRunning;
         private volatile bool _measureStopRequested;
@@ -328,7 +327,7 @@ namespace ValidationStage.Devices
                 else
                 {
                     _log.Add(T($"{name} 시작", $"{name} started"));
-                    bool wasInitialized = IsSystemInitialized || (_savedTiltedPose != null && _initializedBeforePendingPose);
+                    bool wasInitialized = IsSystemInitialized;
                     try
                     {
                         ok = await Task.Run(body);
@@ -350,12 +349,12 @@ namespace ValidationStage.Devices
                         ok = false;
                         message = LastError?.Message ?? "";
                     }
-                    // 시퀀스 안에서 바꾼 피벗/프로브 영점은 시퀀스의 일부이므로, 좌표계를 되돌렸으면 초기화 상태를 유지한다.
-                    if (wasInitialized && restored && Stage.IsConnected && Hexapod.IsConnected && Probe.IsConnected)
+                    // 시퀀스 안에서 바꾼 피벗/프로브 영점은 시퀀스의 일부이므로 초기화 상태를 유지한다.
+                    // 정지로 중단되면 헥사포드가 기울어진 채 멈춰 좌표계를 못 되돌리지만, 다음 실행의 PrepareAsync 가 되돌리므로 다시 초기화하지 않아도 된다.
+                    if (wasInitialized && (restored || aborted) && Stage.IsConnected && Hexapod.IsConnected && Probe.IsConnected)
                     {
                         _systemInitVersions = CurrentReferenceVersions();
                     }
-                    _initializedBeforePendingPose = wasInitialized && !restored;
                 }
                 if (problem != null)
                 {
@@ -447,7 +446,7 @@ namespace ValidationStage.Devices
             {
                 return LastError.Message;
             }
-            if (_savedTiltedPose == null && !IsSystemInitialized)
+            if (!IsSystemInitialized)
             {
                 return T("전체 시스템 초기화를 먼저 하세요 (초기화 후 영점/원점/연결이 바뀌면 다시 해야 합니다)",
                     "Run system init first (again if zero/home/connection changed after it)");
